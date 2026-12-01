@@ -210,7 +210,7 @@ class _WeeklyCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Column(children: [
-                Row(children: [Expanded(child: Text(c.key.name, style: const TextStyle(color: white, fontWeight: FontWeight.w600))), Text(Fmt.money(c.value), style: const TextStyle(color: white, fontWeight: FontWeight.w700))]),
+                Row(children: [Expanded(child: Text(c.key.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: white, fontWeight: FontWeight.w600))), const SizedBox(width: 10), Text(Fmt.money(c.value), style: const TextStyle(color: white, fontWeight: FontWeight.w700))]),
                 const SizedBox(height: 4),
                 KProgress(c.value / top.first.value, color: white, track: white.withValues(alpha: 0.2), height: 6),
               ]),

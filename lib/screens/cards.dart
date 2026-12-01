@@ -134,7 +134,7 @@ class ShareCard extends StatelessWidget {
             const SizedBox(height: 8),
             Center(child: Pill(label, onDark: true)),
           ] else
-            Row(children: [...brand, const Spacer(), Pill(label, onDark: true)]),
+            Row(children: [...brand, const SizedBox(width: 10), Expanded(child: Align(alignment: Alignment.centerRight, child: Pill(label, onDark: true)))]),
           const SizedBox(height: 14),
           Expanded(child: child),
           const SizedBox(height: 12),
@@ -281,6 +281,7 @@ class GroupCard extends StatelessWidget {
                     if (app.member(b.memberId) != null) AvatarView(app.member(b.memberId)!.avatar, size: 32, ring: false),
                     const SizedBox(width: 10),
                     Expanded(child: Text(b.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: _ink))),
+                    const SizedBox(width: 10),
                     Text(
                       b.net.abs() < 0.005 ? tr('settled') : b.net > 0 ? tr('gets_amount', [Fmt.money(b.net)]) : tr('owes_amount', [Fmt.money(-b.net)]),
                       style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: b.net.abs() < 0.005 ? _muted : b.net > 0 ? good : bad),
@@ -307,7 +308,7 @@ class ReceiptCard extends StatelessWidget {
     Widget line(String label, String value) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 5),
           child: Row(children: [
-            Text(label, style: const TextStyle(color: _muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
+            Text(label, maxLines: 1, style: const TextStyle(color: _muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
             const SizedBox(width: 12),
             Expanded(child: Text(value, textAlign: TextAlign.end, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _ink, fontSize: 13.5, fontWeight: FontWeight.w700))),
           ]),
@@ -369,23 +370,23 @@ class MonthCard extends StatelessWidget {
     final spent = app.spentIn(month), before = app.spentIn(Days.addMonths(month, -1));
     final income = app.settings.monthlyIncome;
     final top = app.byCategory(app.inMonth(month)).firstOrNull;
-    Widget fact(IconData icon, String label, String value, [Color? colour]) => Padding(
+    Widget fact(IconData icon, String label, String value, {String? subtitle, Color? colour}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 7),
           child: Row(children: [
             Icon(icon, size: 20, color: _muted),
             const SizedBox(width: 10),
-            Text(label, maxLines: 1, style: const TextStyle(color: _muted, fontSize: 13, fontWeight: FontWeight.w600)),
-            const SizedBox(width: 12),
             Expanded(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Text(value, maxLines: 1, style: TextStyle(color: colour ?? _ink, fontSize: 14.5, fontWeight: FontWeight.w800)),
-                ),
-              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _muted, fontSize: 13, fontWeight: FontWeight.w600)),
+                if (subtitle != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _ink, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                  ),
+              ]),
             ),
+            const SizedBox(width: 12),
+            Text(value, maxLines: 1, style: TextStyle(color: colour ?? _ink, fontSize: 14.5, fontWeight: FontWeight.w800)),
           ]),
         );
     return ShareCard(
@@ -398,9 +399,9 @@ class MonthCard extends StatelessWidget {
           child: _Panel(
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               fact(Icons.receipt_long_rounded, tr('recap_entries'), '${app.inMonth(month).length}'),
-              if (before > 0) fact(spent <= before ? Icons.trending_down_rounded : Icons.trending_up_rounded, tr('vs_last_month'), '${spent <= before ? '-' : '+'}${((spent - before).abs() / before * 100).round()}%', spent <= before ? good : bad),
-              if (top != null) fact(top.key.icon, tr('recap_top'), '${top.key.name} · ${Fmt.money(top.value)}'),
-              if (income > 0) fact(Icons.savings_rounded, tr('recap_saved'), spent > income ? '-${Fmt.money(spent - income)}' : Fmt.money(income - spent), spent > income ? bad : good),
+              if (before > 0) fact(spent <= before ? Icons.trending_down_rounded : Icons.trending_up_rounded, tr('vs_last_month'), '${spent <= before ? '-' : '+'}${((spent - before).abs() / before * 100).round()}%', colour: spent <= before ? good : bad),
+              if (top != null) fact(top.key.icon, tr('recap_top'), Fmt.money(top.value), subtitle: top.key.name),
+              if (income > 0) fact(Icons.savings_rounded, tr('recap_saved'), spent > income ? '-${Fmt.money(spent - income)}' : Fmt.money(income - spent), colour: spent > income ? bad : good),
               fact(Icons.local_fire_department_rounded, tr('stat_streak'), '${app.streak}'),
             ]),
           ),

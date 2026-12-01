@@ -31,7 +31,7 @@ import 'report_issue.dart';
 import 'rewards.dart';
 import 'tour.dart';
 
-const appVersion = '1.12.0';
+const appVersion = '2.0.0';
 
 class MeTab extends StatelessWidget {
   const MeTab({super.key});
