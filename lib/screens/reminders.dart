@@ -254,8 +254,10 @@ class _ReminderCard extends StatelessWidget {
                   scale: 0.9,
                   onTap: () async {
                     HapticFeedback.mediumImpact();
-                    await app.markBillPaid(r);
-                    if (context.mounted) toast(context, tr('bill_paid_msg', [r.label]));
+                    final res = await app.markBillPaid(r);
+                    if (res != null && context.mounted) {
+                      toast(context, tr('bill_paid_msg', [r.label]), onUndo: () => app.undoMarkBillPaid(r, res.expense, res.prevLastLoggedDay, res.prevEnabled));
+                    }
                   },
                   child: Pill(tr('mark_paid'), color: good, icon: const Icon(Icons.check_rounded, size: 13, color: good)),
                 )

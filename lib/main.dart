@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui' show PathMetric;
 
@@ -13,6 +14,7 @@ import 'core/models.dart';
 import 'core/notifier.dart';
 import 'core/store.dart';
 import 'screens/lock.dart';
+import 'screens/me.dart';
 import 'screens/onboarding.dart';
 import 'screens/shell.dart';
 import 'ui/theme.dart';
@@ -26,6 +28,7 @@ Future<void> main() async {
   await Notifier.init();
   await AdService.instance.init();
   await app.load();
+  unawaited(app.checkForUpdate(appVersion));
   runApp(AppScope(state: app, child: const GharchaApp()));
 }
 

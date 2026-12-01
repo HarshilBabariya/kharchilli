@@ -167,6 +167,7 @@ Future<void> shareBackup(AppState app) async {
   final now = DateTime.now();
   final file = await _temp('gharcha-backup-${Csv.isoDate(now)}.json', utf8.encode(await app.exportBackup()));
   await Share.shareXFiles([XFile(file.path, mimeType: 'application/json')]);
+  await app.markBackupDone();
 }
 
 Future<void> restoreBackupFile(BuildContext context) async {

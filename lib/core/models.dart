@@ -1031,6 +1031,7 @@ class Settings {
   Set<String> festivalsClaimed = {};
   String festivalThemeSkipped = '';
   RewardProgress rewardProgress = RewardProgress();
+  int lastBackupAt = 0;
 
   Json toJson() => {
         'onboarded': onboarded,
@@ -1070,6 +1071,7 @@ class Settings {
         'festivalsClaimed': festivalsClaimed.toList(),
         'festivalThemeSkipped': festivalThemeSkipped,
         'rewardProgress': rewardProgress.toJson(),
+        'lastBackupAt': lastBackupAt,
       };
 
   static Settings fromJson(Json j) {
@@ -1111,7 +1113,8 @@ class Settings {
       ..festivalsSeen = set<String>('festivalsSeen')
       ..festivalsClaimed = set<String>('festivalsClaimed')
       ..festivalThemeSkipped = j['festivalThemeSkipped'] as String? ?? ''
-      ..rewardProgress = RewardProgress.fromJson((j['rewardProgress'] as Map?)?.cast<String, dynamic>());
+      ..rewardProgress = RewardProgress.fromJson((j['rewardProgress'] as Map?)?.cast<String, dynamic>())
+      ..lastBackupAt = (j['lastBackupAt'] as num?)?.toInt() ?? 0;
   }
 }
 

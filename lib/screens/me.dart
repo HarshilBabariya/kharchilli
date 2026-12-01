@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_state.dart';
 import '../core/biometrics.dart';
@@ -89,6 +90,32 @@ class MeTab extends StatelessWidget {
               ]),
             ]),
           ),
+        if (app.availableUpdate != null) ...[
+          const SizedBox(height: 14),
+          KCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: NavRow(
+              icon: Icons.system_update_rounded,
+              color: good,
+              title: tr('update_available_title', [app.availableUpdate!.version]),
+              subtitle: tr('update_available_sub'),
+              onTap: () => launchUrl(Uri.parse(app.availableUpdate!.downloadUrl), mode: LaunchMode.externalApplication),
+            ),
+          ),
+        ],
+        if (app.backupDue) ...[
+          const SizedBox(height: 14),
+          KCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: NavRow(
+              icon: Icons.backup_rounded,
+              color: const Color(0xFF039BE5),
+              title: tr('backup_reminder_title'),
+              subtitle: s.lastBackupAt == 0 ? tr('backup_reminder_never') : tr('backup_reminder_days', [app.daysSinceBackup]),
+              onTap: () => shareBackup(app),
+            ),
+          ),
+        ],
         _section(context, tr('household'), [
           NavRow(icon: Icons.emoji_events_rounded, color: const Color(0xFFFFB300), title: tr('rewards'), subtitle: tr('rewards_sub'), onTap: () => open(context, const RewardsScreen())),
           NavRow(icon: Icons.family_restroom_rounded, color: const Color(0xFF7C4DFF), title: tr('family_members'), subtitle: trPlural('family_sub', app.members.length), onTap: () => open(context, const FamilyScreen())),

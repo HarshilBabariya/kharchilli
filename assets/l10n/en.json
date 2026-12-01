@@ -1256,7 +1256,14 @@
 "clear_checked": "Clear",
 "add_upi_title": "Add UPI ID for %s",
 "upi_confirm_title": "Payment completed?",
-"upi_confirm_body": "Mark %1$s to %2$s as settled in this group?"
+"upi_confirm_body": "Mark %1$s to %2$s as settled in this group?",
+"pace_day_label": "Day %1$d / %2$d pace",
+"has_receipt": "Has receipt",
+"backup_reminder_title": "Save a backup copy",
+"backup_reminder_never": "Your data stays on this phone — save your first backup.",
+"backup_reminder_days": "Last backup was %d days ago — tap to save a fresh copy.",
+"update_available_title": "Gharcha v%s is available",
+"update_available_sub": "Tap to download the latest update."
 },
 "arrays": {
 "mood_lines_happy": [

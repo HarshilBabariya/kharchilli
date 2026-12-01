@@ -53,6 +53,20 @@ export default function Rewards() {
           </ol>
         </div>
       </div>
+      <div className="spin-callout">
+        <div className="spin-wheel-badge" aria-hidden="true">
+          <span className="spin-wheel-ring" />
+          <span className="spin-wheel-hub">★</span>
+        </div>
+        <div className="spin-callout-copy">
+          <span className="eyebrow">{rewards.spin.eyebrow}</span>
+          <h3>{rewards.spin.title}</h3>
+          <p>{rewards.spin.lead}</p>
+        </div>
+        <ul className="spin-callout-pills">
+          {rewards.spin.pills.map((pill) => <li key={pill}>{pill}</li>)}
+        </ul>
+      </div>
       <div className="wall-head">
         <p className="wall-hint mono">{rewards.hint}</p>
         {picked && <span className="wall-picked" key={picked}>{rewards.badges[picked]}</span>}

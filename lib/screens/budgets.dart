@@ -19,6 +19,7 @@ class BudgetsScreen extends StatelessWidget {
     final app = AppScope.of(context);
     final s = app.settings;
     final today = Days.today();
+    final monthPace = (today.day / Days.inMonth(today)).clamp(0.0, 1.0);
     final month = app.inMonth(today);
     final spent = app.spentIn(today);
     final progress = app.budgetProgress;
@@ -80,7 +81,7 @@ class BudgetsScreen extends StatelessWidget {
             ]),
             if (s.monthlyIncome > 0) ...[
               const SizedBox(height: 14),
-              KProgress(spent / s.monthlyIncome, color: spent > s.monthlyIncome ? bad : good, height: 9),
+              _PaceProgress(spent / s.monthlyIncome, pace: monthPace, color: spent > s.monthlyIncome ? bad : good, height: 9),
               const SizedBox(height: 8),
               Text(
                 spent > s.monthlyIncome ? tr('over_income_by', [Fmt.money(spent - s.monthlyIncome)]) : tr('saved_so_far', [Fmt.money(s.monthlyIncome - spent), ((1 - spent / s.monthlyIncome) * 100).round()]),
@@ -95,7 +96,7 @@ class BudgetsScreen extends StatelessWidget {
             child: KCard(child: Row(children: [const Sticker('forecast', size: 46), const SizedBox(width: 14), Expanded(child: Text(app.forecast!, style: context.tt.bodyMedium))])),
           ),
         Padding(padding: const EdgeInsets.only(top: 12), child: Text(tr('budget_boss_hint'), style: context.tt.bodySmall)),
-        SectionTitle(tr('per_category')),
+        SectionTitle(tr('per_category'), action: tr('pace_day_label', [today.day, Days.inMonth(today)])),
         for (final c in app.sortedCategories)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -122,12 +123,49 @@ class BudgetsScreen extends StatelessWidget {
                     ),
                     if (limit > 0) Pill('${(ratio * 100).round()}%', color: colour),
                   ]),
-                  if (limit > 0) ...[const SizedBox(height: 10), KProgress(ratio, color: colour, height: 8)],
+                  if (limit > 0) ...[const SizedBox(height: 10), _PaceProgress(ratio, pace: monthPace, color: colour, height: 8)],
                 ]),
               );
             }),
           ),
       ],
+    );
+  }
+}
+
+/// A progress bar with a subtle vertical pace tick showing where today sits in the month.
+class _PaceProgress extends StatelessWidget {
+  const _PaceProgress(this.value, {required this.pace, required this.color, this.height = 8});
+  final double value;
+  final double pace;
+  final Color color;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (_, box) {
+        final tickX = (box.maxWidth * pace).clamp(2.0, max(box.maxWidth - 4.0, 2.0));
+        return Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.centerLeft,
+          children: [
+            KProgress(value, color: color, height: height),
+            Positioned(
+              left: tickX - 1.25,
+              top: -3,
+              bottom: -3,
+              child: Container(
+                width: 2.5,
+                decoration: BoxDecoration(
+                  color: context.cs.onSurface.withValues(alpha: 0.72),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

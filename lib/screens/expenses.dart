@@ -24,6 +24,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
   _Range _range = _Range.all;
   int? _member;
   PaymentMode? _mode;
+  bool _onlyReceipts = false;
 
   @override
   void dispose() {
@@ -85,6 +86,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
             e.day <= to &&
             (_member == null || e.paidBy == _member) &&
             (_mode == null || e.mode == _mode) &&
+            (!_onlyReceipts || e.photo.isNotEmpty) &&
             (query.isEmpty || e.title.toLowerCase().contains(query) || e.note.toLowerCase().contains(query) || e.amount.abs().toStringAsFixed(2).startsWith(query) || e.amount.abs().round().toString() == query))
         .toList()
       ..sort((a, b) => b.day != a.day ? b.day.compareTo(a.day) : b.createdAt.compareTo(a.createdAt));
@@ -128,12 +130,13 @@ class _ExpensesTabState extends State<ExpensesTab> {
         SizedBox(
           height: 42,
           child: ListView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, children: [
-            Padding(padding: const EdgeInsets.only(right: 8), child: KChip(tr('all'), selected: _category == null, onTap: () => setState(() => _category = null))),
+            Padding(padding: const EdgeInsets.only(right: 8), child: KChip(tr('all'), selected: _category == null && !_onlyReceipts, onTap: () => setState(() { _category = null; _onlyReceipts = false; }))),
+            Padding(padding: const EdgeInsets.only(right: 8), child: KChip(tr('has_receipt'), icon: Icons.receipt_long_rounded, selected: _onlyReceipts, onTap: () => setState(() => _onlyReceipts = !_onlyReceipts))),
             for (final c in app.sortedCategories)
               Padding(padding: const EdgeInsets.only(right: 8), child: KChip(c.name, icon: c.icon, color: c.tint, selected: _category == c.key, onTap: () => setState(() => _category = c.key))),
           ]),
         ),
-        if (filters > 0 || _category != null || query.isNotEmpty)
+        if (filters > 0 || _category != null || _onlyReceipts || query.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: KCard(
@@ -145,6 +148,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
                     Text(
                       [
                         if (_category != null) app.category(_category!).name,
+                        if (_onlyReceipts) tr('has_receipt'),
                         if (query.isNotEmpty) '"${_search.text.trim()}"',
                         if (_range != _Range.all) tr('range_${_range.name}'),
                         if (_member != null) app.memberName(_member!),
@@ -168,6 +172,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
                   onTap: () => setState(() {
                     _search.clear();
                     _category = null;
+                    _onlyReceipts = false;
                     _range = _Range.all;
                     _member = null;
                     _mode = null;

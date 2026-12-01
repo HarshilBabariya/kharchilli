@@ -500,6 +500,16 @@
       "badge_polyglot": "Polyglot",
       "badge_level_5": "Rising star",
       "badge_level_10": "Legend"
+    },
+    "spin": {
+      "eyebrow": "New · Spin & Own",
+      "title": "Spin daily to unlock themes, sounds & Insights Pro",
+      "lead": "Get 1 free spin every day. Every spin grants an instant 8-hour unlock plus +20% permanent ownership progress — with 100% transparent odds.",
+      "pills": [
+        "1 free daily spin",
+        "8h full unlock",
+        "+20% to own forever"
+      ]
     }
   },
   "download": {
@@ -560,7 +570,17 @@
       "Built by GitHub Actions from the ",
       "source",
       " on every push; the button always serves the build this page was published with."
-    ]
+    ],
+    "trust": "100% Offline & Private · No Bank Login Needed",
+    "changelog": {
+      "title": "What's new in v{version}",
+      "items": [
+        "Spin & Own wheel: win 8-hour unlocks and build 100% permanent ownership across themes, festival sounds, avatar gear and Insights Pro.",
+        "Faster Add Expense: custom keypad with cursor editing, inline + / − calculator, +₹50/+₹100/+₹500 quick-add chips and smart category auto-select.",
+        "One-tap capture approval & dismiss all, one-tap Mark Paid on bills (with Undo), and a Has Receipt filter in Expenses.",
+        "Budget pace markers showing where today sits in the month, monthly local backup reminders and built-in issue reporting."
+      ]
+    }
   },
   "footer": {
     "tagline": "One Flutter codebase for Android and iOS. Your data never leaves the phone.",

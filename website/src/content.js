@@ -6,7 +6,7 @@ export const storeLinks = { play: '', ios: '' }
 export const platforms = ['android', 'play', 'ios']
 
 // megabytes is 0 when the site is built without the APK beside it.
-export const download = { file: 'Gharcha.apk', url: `${import.meta.env.BASE_URL}downloads/${__APK__}`, megabytes: __APK_MB__ }
+export const download = { file: 'Gharcha.apk', url: `${import.meta.env.BASE_URL}downloads/${__APK__}`, megabytes: __APK_MB__, sha256: __APK_SHA__ }
 
 // Everything below is language-neutral. The words that go with it are in i18n/<language>.json, matched by position or by key.
 export const stats = [33, 24, 35, 3]

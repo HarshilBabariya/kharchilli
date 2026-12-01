@@ -1,4 +1,4 @@
-import { APP_VERSION, platforms, REPO_URL, storeLinks } from '../content.js'
+import { APP_VERSION, download as dlInfo, platforms, REPO_URL, storeLinks } from '../content.js'
 import DownloadButton from './DownloadButton.jsx'
 import { useReveal } from '../hooks/useReveal.js'
 import { useCopy } from '../i18n.jsx'
@@ -26,7 +26,15 @@ export default function Downloads() {
               <p>{words.tagline}</p>
               <ul>{rows.map((row) => <li key={row}>{row}</li>)}</ul>
               {store && <a className="btn btn-primary" href={store} target="_blank" rel="noreferrer">{words.cta}</a>}
-              {key === 'android' && <DownloadButton />}
+              {key === 'android' && (
+                <>
+                  <DownloadButton />
+                  <div className="trust-strip">
+                    <span>🔒 {download.trust}</span>
+                    {dlInfo.sha256 && <code className="mono" title={dlInfo.sha256}>SHA-256: {dlInfo.sha256.slice(0, 12)}…</code>}
+                  </div>
+                </>
+              )}
             </article>
           )
         })}
@@ -36,6 +44,15 @@ export default function Downloads() {
           <li className="step" key={title}><span>{i + 1}</span><div><h4>{title}</h4><p>{body}</p></div></li>
         ))}
       </ol>
+      <details className="changelog">
+        <summary>
+          <span>{download.changelog.title.replace('{version}', APP_VERSION)}</span>
+          <span className="changelog-chevron" aria-hidden="true">▾</span>
+        </summary>
+        <ul>
+          {download.changelog.items.map((item) => <li key={item}>{item}</li>)}
+        </ul>
+      </details>
       <p className="download-foot">
         {download.foot[0]}<a href={REPO_URL} target="_blank" rel="noreferrer">{download.foot[1]}</a>{download.foot[2]}
       </p>

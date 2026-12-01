@@ -112,8 +112,10 @@ class CaptureScreen extends StatelessWidget {
                           icon: Icons.check_rounded,
                           onTap: () async {
                             HapticFeedback.mediumImpact();
-                            await app.quickApproveCapture(c);
-                            if (context.mounted) toast(context, tr('capture_approved_msg', [title]));
+                            final saved = await app.quickApproveCapture(c);
+                            if (context.mounted) {
+                              toast(context, tr('capture_approved_msg', [title]), onUndo: () => app.undoQuickApproveCapture(c, saved));
+                            }
                           },
                         ),
                       ),

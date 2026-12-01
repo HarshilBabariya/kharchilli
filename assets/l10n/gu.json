@@ -1256,7 +1256,14 @@
 "clear_checked": "સાફ કરો",
 "add_upi_title": "%s માટે UPI ID ઉમેરો",
 "upi_confirm_title": "ચુકવણી પૂર્ણ થઈ?",
-"upi_confirm_body": "શું આ ગ્રુપમાં %2$s ને %1$s ચૂકવાયેલ તરીકે ચિહ્નિત કરવું?"
+"upi_confirm_body": "શું આ ગ્રુપમાં %2$s ને %1$s ચૂકવાયેલ તરીકે ચિહ્નિત કરવું?",
+"pace_day_label": "દિવસ %1$d / %2$d ગતિ",
+"has_receipt": "રસીદ સાથે",
+"backup_reminder_title": "બેકઅપ કોપી સાચવો",
+"backup_reminder_never": "તમારો ડેટા આ ફોનમાં જ રહે છે — પહેલું બેકઅપ સાચવો.",
+"backup_reminder_days": "છેલ્લું બેકઅપ %d દિવસ પહેલાં હતું — નવી કોપી સાચવો.",
+"update_available_title": "Gharcha v%s ઉપલબ્ધ છે",
+"update_available_sub": "નવું અપડેટ ડાઉનલોડ કરવા માટે ટેપ કરો."
 },
 "arrays": {
 "mood_lines_happy": [

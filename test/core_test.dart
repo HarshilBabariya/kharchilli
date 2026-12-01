@@ -3,6 +3,7 @@ import 'package:gharcha/core/capture.dart';
 import 'package:gharcha/core/catalogs.dart';
 import 'package:gharcha/core/models.dart';
 import 'package:gharcha/core/parsers.dart';
+import 'package:gharcha/core/update_service.dart';
 
 void main() {
   group('SplitCalculator', () {
@@ -158,6 +159,22 @@ void main() {
       expect(restored.rewardProgress.ownProgress['themes'], 40);
       expect(restored.rewardProgress.lastFreeSpinDay, 20261122);
       expect(restored.rewardProgress.adSpinsUsedToday, 2);
+    });
+  });
+
+  group('UpdateService & Backup metadata', () {
+    test('compares semantic versions accurately', () {
+      expect(UpdateService.isNewer('1.12.1', '1.12.0'), isTrue);
+      expect(UpdateService.isNewer('1.13.0', '1.12.9'), isTrue);
+      expect(UpdateService.isNewer('2.0.0', '1.99.9'), isTrue);
+      expect(UpdateService.isNewer('1.12.0', '1.12.0'), isFalse);
+      expect(UpdateService.isNewer('1.11.4', '1.12.0'), isFalse);
+    });
+
+    test('Settings persists lastBackupAt', () {
+      final s = Settings()..lastBackupAt = 1796140800000;
+      final restored = Settings.fromJson(s.toJson());
+      expect(restored.lastBackupAt, 1796140800000);
     });
   });
 }

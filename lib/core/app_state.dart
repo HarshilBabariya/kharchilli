@@ -15,6 +15,7 @@ import 'models.dart';
 import 'notifier.dart';
 import 'parsers.dart';
 import 'store.dart';
+import 'update_service.dart';
 
 enum CelebrationKind { level, badge, streak, festival }
 
@@ -51,6 +52,32 @@ class AppState extends ChangeNotifier {
   final _random = Random();
 
   Settings settings = Settings();
+  UpdateInfo? availableUpdate;
+
+  static const _backupIntervalMs = 30 * 24 * 60 * 60 * 1000;
+
+  bool get backupDue {
+    if (expenses.length < 5) return false;
+    if (settings.lastBackupAt == 0) return true;
+    return DateTime.now().millisecondsSinceEpoch - settings.lastBackupAt >= _backupIntervalMs;
+  }
+
+  int get daysSinceBackup => settings.lastBackupAt == 0
+      ? 0
+      : ((DateTime.now().millisecondsSinceEpoch - settings.lastBackupAt) / (24 * 60 * 60 * 1000)).floor();
+
+  Future<void> markBackupDone() async {
+    settings.lastBackupAt = DateTime.now().millisecondsSinceEpoch;
+    await _persist();
+  }
+
+  Future<void> checkForUpdate(String currentVersion) async {
+    final info = await UpdateService.check(currentVersion);
+    if (info != null) {
+      availableUpdate = info;
+      notifyListeners();
+    }
+  }
   List<Member> members = [];
   List<Category> categories = [];
   List<Expense> expenses = [];
@@ -955,8 +982,10 @@ class AppState extends ChangeNotifier {
     await _afterChange();
   }
 
-  Future<void> markBillPaid(Reminder r) async {
-    if (!r.isBill) return;
+  Future<({Expense expense, int prevLastLoggedDay, bool prevEnabled})?> markBillPaid(Reminder r) async {
+    if (!r.isBill) return null;
+    final prevDay = r.lastLoggedDay;
+    final prevEnabled = r.enabled;
     final todayKey = Days.key(Days.today());
     r.lastLoggedDay = todayKey;
     if (r.repeat == RepeatRule.once) r.enabled = false;
@@ -970,6 +999,14 @@ class AppState extends ChangeNotifier {
       paidBy: settings.activeMemberId,
     );
     await saveExpense(e);
+    return (expense: e, prevLastLoggedDay: prevDay, prevEnabled: prevEnabled);
+  }
+
+  Future<void> undoMarkBillPaid(Reminder r, Expense e, int prevLastLoggedDay, bool prevEnabled) async {
+    r.lastLoggedDay = prevLastLoggedDay;
+    r.enabled = prevEnabled;
+    await _store.save(r);
+    await deleteExpense(e);
   }
 
   List<MapEntry<Reminder, DateTime>> get upcomingReminders {
@@ -1155,7 +1192,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> quickApproveCapture(Capture c) async {
+  Future<Expense> quickApproveCapture(Capture c) async {
     final title = c.merchant.isEmpty ? tr('capture_unknown') : c.merchant;
     final cat = categoryFor(title) ?? VoiceParser.guessCategory(title, customCategoryNames) ?? BuiltInCategories.other;
     final e = Expense(
@@ -1168,6 +1205,15 @@ class AppState extends ChangeNotifier {
     );
     await saveExpense(e);
     await dismissCapture(c);
+    return e;
+  }
+
+  Future<void> undoQuickApproveCapture(Capture c, Expense e) async {
+    await deleteExpense(e);
+    c.id = 0;
+    await _store.save(c);
+    captures.add(c);
+    notifyListeners();
   }
 
   // ---- Data
