@@ -52,20 +52,16 @@ class _HomeTabState extends State<HomeTab> {
     final sections = <Widget>[
       _Header(action: _hello),
       if (festival != null) _FestivalBanner(festival, onReplay: () => setState(() => _festiveReplay++)),
-      if (app.captures.isNotEmpty) ...[
+      if (app.captures.isNotEmpty)
         KCard(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           child: NavRow(icon: Icons.sms_rounded, color: const Color(0xFF26A69A), title: trPlural('capture_pending', app.captures.length), subtitle: tr('capture_review'), onTap: () => open(context, const CaptureScreen())),
         ),
-        const SizedBox(height: 14),
-      ],
-      if (today.day <= 5 && app.inMonth(Days.addMonths(today, -1)).isNotEmpty) ...[
+      if (today.day <= 5 && app.inMonth(Days.addMonths(today, -1)).isNotEmpty)
         KCard(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           child: NavRow(icon: Icons.auto_awesome_rounded, color: const Color(0xFFFFB300), title: tr('recap_title', [Fmt.monthYear(Days.addMonths(today, -1))]), subtitle: tr('recap_sub'), onTap: () => shareCard(context, MonthCard(Days.addMonths(today, -1)), file: 'gharcha-month', text: tr('recap_title', [Fmt.monthYear(Days.addMonths(today, -1))]))),
         ),
-        const SizedBox(height: 14),
-      ],
       _HeroCard(spent: spent),
       const _QuickAccess(),
       SizedBox(

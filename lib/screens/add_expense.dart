@@ -43,11 +43,13 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> with SingleTickerPr
   final _amountFocus = FocusNode();
   final _title = TextEditingController();
   final _note = TextEditingController();
-  late final AnimationController _bump = AnimationController(vsync: this, duration: const Duration(milliseconds: 220));
+  late final AnimationController _bump = AnimationController(vsync: this, duration: const Duration(milliseconds: 200));
   bool _credit = false;
+  bool _keypad = true;
   bool _listening = false;
   bool _voiceUsed = false;
   bool _noteFromVoice = false;
+  bool _categoryManual = false;
   bool _saved = false;
   bool _repeat = false;
   String _photo = '';
@@ -69,6 +71,31 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> with SingleTickerPr
     );
   }
 
+  /// Evaluates simple `+` / `-` expressions like `120+45` or `500-20`.
+  static double _evalExpr(String raw) {
+    final clean = raw.replaceAll(' ', '');
+    if (clean.isEmpty) return 0.0;
+    final matches = RegExp(r'[+-]?\d*(?:\.\d*)?').allMatches(clean);
+    var total = 0.0;
+    for (final m in matches) {
+      final token = m.group(0) ?? '';
+      if (token.isEmpty || token == '+' || token == '-' || token == '.') continue;
+      final v = double.tryParse(token);
+      if (v != null) total += v;
+    }
+    return total < 0 ? 0.0 : (total * 100).roundToDouble() / 100;
+  }
+
+  bool get _hasExpr {
+    final t = _amountCtrl.text;
+    return t.contains('+') || (t.length > 1 && t.substring(1).contains('-'));
+  }
+
+  String _formatPlain(double v) {
+    if (v <= 0) return '';
+    return v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\.$'), '');
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -81,6 +108,8 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> with SingleTickerPr
     if (e != null) {
       _setAmountText(Fmt.number(e.amount).replaceAll(',', ''));
       _credit = e.isCredit;
+      _keypad = false;
+      _categoryManual = true;
       _title.text = e.title;
       _note.text = e.note;
       _photo = e.photo;
@@ -97,6 +126,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> with SingleTickerPr
     if (d != null) {
       if (d.amount != null) {
         _setAmountText(Fmt.number(d.amount!).replaceAll(',', ''));
+        _keypad = false;
       }
       _credit = d.credit;
       _title.text = d.title;
@@ -107,8 +137,9 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> with SingleTickerPr
       if (day != null) _day = Days.of(day.isAfter(DateTime.now()) ? DateTime.now() : day);
     }
     if (widget.startWithVoice) {
+      _keypad = false;
       WidgetsBinding.instance.addPostFrameCallback((_) => _listen());
-    } else if (e == null && d?.amount == null) {
+    } else if (_keypad) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _amountFocus.requestFocus();
       });
@@ -126,7 +157,93 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> with SingleTickerPr
     super.dispose();
   }
 
-  double get _value => double.tryParse(_amountCtrl.text.trim()) ?? 0.0;
+  double get _value => _evalExpr(_amountCtrl.text);
+
+  void _onKeypadKey(String key) {
+    HapticFeedback.lightImpact();
+    if (!_amountFocus.hasFocus) _amountFocus.requestFocus();
+    final text = _amountCtrl.text;
+    final sel = _amountCtrl.selection;
+    final start = sel.isValid ? sel.start.clamp(0, text.length) : text.length;
+    final end = sel.isValid ? sel.end.clamp(0, text.length) : text.length;
+
+    if (key == '=') {
+      final evaluated = _formatPlain(_value);
+      setState(() {
+        _setAmountText(evaluated);
+        if (!_hasExpr) _keypad = false;
+      });
+      _bump.forward(from: 0).whenComplete(() => _bump.reverse());
+      return;
+    }
+
+    if (key == '⌫') {
+      if (start != end) {
+        final next = text.replaceRange(start, end, '');
+        setState(() => _amountCtrl.value = TextEditingValue(text: next, selection: TextSelection.collapsed(offset: start)));
+      } else if (start > 0) {
+        final next = text.replaceRange(start - 1, start, '');
+        setState(() => _amountCtrl.value = TextEditingValue(text: next, selection: TextSelection.collapsed(offset: start - 1)));
+      }
+      return;
+    }
+
+    if (key == '+' || key == '-') {
+      final before = text.substring(0, start);
+      final after = text.substring(end);
+      if (before.isEmpty) return;
+      final lastChar = before[before.length - 1];
+      if (lastChar == '+' || lastChar == '-') {
+        final next = '${before.substring(0, before.length - 1)}$key$after';
+        setState(() => _amountCtrl.value = TextEditingValue(text: next, selection: TextSelection.collapsed(offset: before.length)));
+        return;
+      }
+      final next = '$before$key$after';
+      setState(() => _amountCtrl.value = TextEditingValue(text: next, selection: TextSelection.collapsed(offset: start + 1)));
+      return;
+    }
+
+    // Validate the current numeric segment around the cursor
+    final candidate = text.replaceRange(start, end, key);
+    final segments = candidate.split(RegExp(r'[+-]'));
+    for (final seg in segments) {
+      if (seg.split('.').length > 2) return;
+      if (seg.contains('.') && seg.split('.').last.length > 2) return;
+      if (seg.replaceAll('.', '').length > 9) return;
+    }
+    if (key == '.' && (start == 0 || text[start - 1] == '+' || text[start - 1] == '-')) {
+      final insert = '0.';
+      final next = text.replaceRange(start, end, insert);
+      setState(() => _amountCtrl.value = TextEditingValue(text: next, selection: TextSelection.collapsed(offset: start + insert.length)));
+      return;
+    }
+
+    setState(() {
+      _amountCtrl.value = TextEditingValue(
+        text: candidate,
+        selection: TextSelection.collapsed(offset: start + key.length),
+      );
+    });
+    _bump.forward(from: 0).whenComplete(() => _bump.reverse());
+  }
+
+  void _quickAdd(int delta) {
+    HapticFeedback.selectionClick();
+    final nextVal = _value + delta;
+    setState(() => _setAmountText(_formatPlain(nextVal)));
+    _bump.forward(from: 0).whenComplete(() => _bump.reverse());
+  }
+
+  void _autoSelectCategory(String titleText) {
+    if (_categoryManual) return;
+    final trimmed = titleText.trim();
+    if (trimmed.length < 2) return;
+    final app = AppScope.read(context);
+    final guessed = app.categoryFor(trimmed) ?? VoiceParser.parse(trimmed, app.customCategoryNames).categoryKey;
+    if (guessed != null && guessed != _category) {
+      _category = guessed;
+    }
+  }
 
   Future<void> _listen() async {
     if (_listening) {
@@ -135,6 +252,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> with SingleTickerPr
       return;
     }
     FocusScope.of(context).unfocus();
+    setState(() => _keypad = false);
     final available = await _speech.initialize(
       onError: (_) {
         if (mounted) setState(() => _listening = false);
@@ -185,8 +303,10 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> with SingleTickerPr
       _title.text = p.title;
       _setAmountText(Fmt.number(p.amount).replaceAll(',', ''));
       _category = p.category;
+      _categoryManual = true;
       _mode = p.mode;
       _account = p.accountId;
+      _keypad = false;
     });
     _bump.forward(from: 0).whenComplete(() => _bump.reverse());
   }
@@ -203,6 +323,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> with SingleTickerPr
         _note.text = parsed.note ?? words.capitalised;
         _noteFromVoice = true;
       }
+      _keypad = parsed.amount == null;
     });
     _bump.forward(from: 0).whenComplete(() => _bump.reverse());
   }
@@ -224,12 +345,14 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> with SingleTickerPr
   Future<void> _save(Group? group) async {
     FocusScope.of(context).unfocus();
     final app = AppScope.read(context);
+    final finalVal = _value;
+    if (finalVal <= 0) return;
     final shares = _shares(group)!;
     final e = widget.editing ??
         Expense(title: '', amount: 0, category: _category, day: Days.key(_day), paidBy: _paidBy);
     e
       ..title = _title.text.trim().isEmpty ? app.category(_category).name : _title.text
-      ..amount = _credit ? -_value : _value
+      ..amount = _credit ? -finalVal : finalVal
       ..category = _category
       ..mode = _mode
       ..day = Days.key(_day)
@@ -244,7 +367,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> with SingleTickerPr
     setState(() => _saved = true);
     await app.saveExpense(e, voice: _voiceUsed && widget.editing == null);
     widget.onSaved?.call();
-    if (_repeat) await app.saveReminder(Reminder(title: e.title, hour: 9, minute: 0, dayOfMonth: _day.day, amount: _value, category: _category, autoLog: true, lastLoggedDay: e.day));
+    if (_repeat) await app.saveReminder(Reminder(title: e.title, hour: 9, minute: 0, dayOfMonth: _day.day, amount: finalVal, category: _category, autoLog: true, lastLoggedDay: e.day));
     await Future<void>.delayed(const Duration(milliseconds: 650));
     if (mounted) Navigator.of(context).pop();
   }
@@ -289,6 +412,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> with SingleTickerPr
 
   Future<void> _moreDetailsSheet(AppState app, bool editing) async {
     FocusScope.of(context).unfocus();
+    setState(() => _keypad = false);
     final today = Days.today();
     final quickDays = {
       tr('yesterday'): DateTime(today.year, today.month, today.day - 1),
@@ -563,26 +687,30 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> with SingleTickerPr
                       color: accent,
                       onChanged: (credit) => setState(() => _credit = credit),
                     ),
-                    // Editable amount with native cursor (supports editing any digit)
+                    // Editable amount with blinking cursor + custom keypad (no dark system keyboard)
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
                       child: Column(children: [
                         ScaleTransition(
-                          scale: Tween(begin: 1.0, end: 1.08).animate(CurvedAnimation(parent: _bump, curve: Curves.easeOut, reverseCurve: Curves.easeIn)),
+                          scale: Tween(begin: 1.0, end: 1.06).animate(CurvedAnimation(parent: _bump, curve: Curves.easeOut, reverseCurve: Curves.easeIn)),
                           child: Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                            Text(_credit ? '+${Fmt.symbol}' : Fmt.symbol, style: context.tt.displaySmall!.copyWith(fontSize: 36, color: accent.withValues(alpha: 0.78))),
+                            Text(_credit ? '+${Fmt.symbol}' : Fmt.symbol, style: context.tt.displaySmall!.copyWith(fontSize: 34, color: accent.withValues(alpha: 0.78))),
                             const SizedBox(width: 6),
                             IntrinsicWidth(
                               child: ConstrainedBox(
-                                constraints: const BoxConstraints(minWidth: 52, maxWidth: 240),
+                                constraints: const BoxConstraints(minWidth: 52, maxWidth: 260),
                                 child: TextField(
                                   controller: _amountCtrl,
                                   focusNode: _amountFocus,
-                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                  readOnly: true,
+                                  showCursor: true,
+                                  keyboardType: TextInputType.none,
                                   textAlign: TextAlign.center,
                                   cursorColor: accent,
-                                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d{0,9}(\.\d{0,2})?$'))],
-                                  style: context.tt.displaySmall!.copyWith(fontSize: 54, color: accent, fontWeight: FontWeight.w700),
+                                  onTap: () {
+                                    if (!_keypad) setState(() => _keypad = true);
+                                  },
+                                  style: context.tt.displaySmall!.copyWith(fontSize: _amountCtrl.text.length > 8 ? 38 : 50, color: accent, fontWeight: FontWeight.w700),
                                   decoration: InputDecoration(
                                     border: InputBorder.none,
                                     enabledBorder: InputBorder.none,
@@ -591,22 +719,77 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> with SingleTickerPr
                                     isDense: true,
                                     contentPadding: EdgeInsets.zero,
                                     hintText: '0',
-                                    hintStyle: context.tt.displaySmall!.copyWith(fontSize: 54, color: cs.onSurfaceVariant.withValues(alpha: 0.45)),
+                                    hintStyle: context.tt.displaySmall!.copyWith(fontSize: 50, color: cs.onSurfaceVariant.withValues(alpha: 0.45)),
                                   ),
-                                  onChanged: (_) => setState(() {}),
                                 ),
                               ),
                             ),
                           ]),
                         ),
+                        if (_hasExpr)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Pressable(
+                              onTap: () => _onKeypadKey('='),
+                              child: Pill('= ${Fmt.money(_value)}', color: accent),
+                            ),
+                          ),
                         if (_credit) Padding(padding: const EdgeInsets.only(top: 4), child: Text(tr('credit_hint'), textAlign: TextAlign.center, style: context.tt.bodySmall)),
                       ]),
+                    ),
+                    // Collapsible custom keypad with +50 / +100 / +500 quick-add chips & cursor editing
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeOutCubic,
+                      child: _keypad
+                          ? Padding(
+                              padding: const EdgeInsets.only(bottom: 14),
+                              child: Column(children: [
+                                Row(children: [
+                                  for (final step in const [50, 100, 500])
+                                    Expanded(
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                                        child: Pressable(
+                                          scale: 0.92,
+                                          onTap: () => _quickAdd(step),
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(vertical: 8),
+                                            alignment: Alignment.center,
+                                            decoration: BoxDecoration(
+                                              color: accent.withValues(alpha: context.isDark ? 0.22 : 0.1),
+                                              borderRadius: BorderRadius.circular(14),
+                                            ),
+                                            child: Text('+${Fmt.symbol}$step', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: accent)),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ]),
+                                const SizedBox(height: 8),
+                                _ExpenseKeypad(
+                                  accent: accent,
+                                  onKey: _onKeypadKey,
+                                  onClear: () {
+                                    HapticFeedback.mediumImpact();
+                                    setState(() => _setAmountText(''));
+                                  },
+                                ),
+                              ]),
+                            )
+                          : const SizedBox(width: double.infinity),
                     ),
                     // Main compact card: What for + top 3 picks + Category row + Payment mode + Paid by (wrapped)
                     KCard(
                       padding: const EdgeInsets.all(16),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        KField(controller: _title, label: tr('what_for'), hint: tr('what_for_hint'), onChanged: (_) => setState(() {})),
+                        KField(
+                          controller: _title,
+                          label: tr('what_for'),
+                          hint: tr('what_for_hint'),
+                          onTap: () => setState(() => _keypad = false),
+                          onChanged: (v) => setState(() => _autoSelectCategory(v)),
+                        ),
                         if (!editing && picks.isNotEmpty) ...[
                           const SizedBox(height: 10),
                           Wrap(
@@ -626,8 +809,14 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> with SingleTickerPr
                           subtitle: cat.name,
                           onTap: () async {
                             FocusScope.of(context).unfocus();
+                            setState(() => _keypad = false);
                             final picked = await pickCategory(context, selected: _category);
-                            if (picked != null) setState(() => _category = picked);
+                            if (picked != null) {
+                              setState(() {
+                                _category = picked;
+                                _categoryManual = true;
+                              });
+                            }
                           },
                         ),
                         const SizedBox(height: 12),
@@ -700,6 +889,64 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> with SingleTickerPr
           if (_saved) Positioned.fill(child: _SavedBurst(colour: accent)),
         ]),
       ),
+    );
+  }
+}
+
+class _ExpenseKeypad extends StatelessWidget {
+  const _ExpenseKeypad({required this.accent, required this.onKey, required this.onClear});
+  final Color accent;
+  final ValueChanged<String> onKey;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.cs;
+    const keys = [
+      '1', '2', '3', '⌫',
+      '4', '5', '6', '+',
+      '7', '8', '9', '-',
+      '.', '0', '00', '=',
+    ];
+    return GridView.count(
+      crossAxisCount: 4,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      childAspectRatio: 1.75,
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
+      children: [
+        for (final k in keys)
+          Pressable(
+            scale: 0.88,
+            onTap: () => onKey(k),
+            onLongPress: k == '⌫' ? onClear : null,
+            child: Container(
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: k == '='
+                    ? accent
+                    : (k == '+' || k == '-')
+                        ? accent.withValues(alpha: context.isDark ? 0.24 : 0.12)
+                        : cs.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: k == '⌫'
+                  ? Icon(Icons.backspace_rounded, size: 21, color: cs.onSurface)
+                  : Text(
+                      k,
+                      style: context.tt.titleLarge!.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: k == '='
+                            ? Colors.white
+                            : (k == '+' || k == '-')
+                                ? accent
+                                : cs.onSurface,
+                      ),
+                    ),
+            ),
+          ),
+      ],
     );
   }
 }

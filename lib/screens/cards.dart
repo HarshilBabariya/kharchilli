@@ -374,8 +374,18 @@ class MonthCard extends StatelessWidget {
           child: Row(children: [
             Icon(icon, size: 20, color: _muted),
             const SizedBox(width: 10),
-            Expanded(child: Text(label, style: const TextStyle(color: _muted, fontSize: 13, fontWeight: FontWeight.w600))),
-            Text(value, style: TextStyle(color: colour ?? _ink, fontSize: 14.5, fontWeight: FontWeight.w800)),
+            Text(label, maxLines: 1, style: const TextStyle(color: _muted, fontSize: 13, fontWeight: FontWeight.w600)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(value, maxLines: 1, style: TextStyle(color: colour ?? _ink, fontSize: 14.5, fontWeight: FontWeight.w800)),
+                ),
+              ),
+            ),
           ]),
         );
     return ShareCard(
