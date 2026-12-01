@@ -196,19 +196,23 @@ class _KButtonState extends State<KButton> {
         child: Container(
           height: 56,
           width: widget.expand ? double.infinity : null,
-          padding: const EdgeInsets.symmetric(horizontal: 22),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             gradient: tonal ? null : (danger ? const LinearGradient(colors: [Color(0xFFE5484D), Color(0xFFB3261E)]) : context.heroGradient),
             color: tonal ? (danger ? cs.error.withValues(alpha: 0.12) : cs.primaryContainer) : null,
             borderRadius: BorderRadius.circular(20),
             boxShadow: tonal || !enabled ? null : [BoxShadow(color: (danger ? cs.error : cs.primary).withValues(alpha: 0.4), blurRadius: 18, offset: const Offset(0, 8))],
           ),
-          child: Row(mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-            if (_busy)
-              Padding(padding: const EdgeInsets.only(right: 10), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4, color: fg)))
-            else if (widget.icon != null) ...[Icon(widget.icon, color: fg, size: 20), const SizedBox(width: 8)],
-            Flexible(child: Text(widget.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.labelLarge!.copyWith(color: fg, fontSize: 16, fontWeight: FontWeight.w700))),
-          ]),
+          alignment: Alignment.center,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+              if (_busy)
+                Padding(padding: const EdgeInsets.only(right: 8), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4, color: fg)))
+              else if (widget.icon != null) ...[Icon(widget.icon, color: fg, size: 19), const SizedBox(width: 6)],
+              Text(widget.label, maxLines: 1, style: context.tt.labelLarge!.copyWith(color: fg, fontSize: 15, fontWeight: FontWeight.w700)),
+            ]),
+          ),
         ),
       ),
     );

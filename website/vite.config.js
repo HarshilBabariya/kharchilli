@@ -16,7 +16,13 @@ const apkSha256 = apkPath ? createHash('sha256').update(readFileSync(apkPath)).d
 
 // Link previews (WhatsApp, Telegram, X) only follow full addresses, so index.html writes %SITE% where it needs one.
 const site = `https://${owner.toLowerCase()}.github.io/${name}/`
-const fullAddresses = { name: 'full-addresses', transformIndexHtml: (html) => html.replaceAll('%SITE%', site) }
+const fullAddresses = {
+  name: 'full-addresses',
+  transformIndexHtml: {
+    order: 'pre',
+    handler: (html) => html.replaceAll('%SITE%', site)
+  }
+}
 
 const emitReleaseMeta = {
   name: 'emit-release-meta',

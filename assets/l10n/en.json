@@ -1263,7 +1263,10 @@
 "backup_reminder_never": "Your data stays on this phone — save your first backup.",
 "backup_reminder_days": "Last backup was %d days ago — tap to save a fresh copy.",
 "update_available_title": "Gharcha v%s is available",
-"update_available_sub": "Tap to download the latest update."
+"update_available_sub": "Tap to download the latest update.",
+"undo_bill_paid_q": "Undo %s payment?",
+"undo_bill_paid_body": "This removes today's logged expense and marks the bill unpaid again.",
+"bill_unpaid_msg": "Undid payment for %s"
 },
 "arrays": {
 "mood_lines_happy": [

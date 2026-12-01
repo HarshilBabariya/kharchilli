@@ -423,6 +423,7 @@ class Reminder extends Doc {
     this.enabled = true,
     this.autoLog = false,
     this.lastLoggedDay = 0,
+    this.lastLoggedExpenseId = 0,
     this.preset,
   });
 
@@ -453,6 +454,7 @@ class Reminder extends Doc {
   bool enabled;
   bool autoLog;
   int lastLoggedDay;
+  int lastLoggedExpenseId;
 
   bool get isBill => amount != null && amount! > 0;
 
@@ -537,6 +539,7 @@ class Reminder extends Doc {
         'enabled': enabled,
         'autoLog': autoLog,
         'lastLoggedDay': lastLoggedDay,
+        'lastLoggedExpenseId': lastLoggedExpenseId,
         'preset': preset,
       };
 

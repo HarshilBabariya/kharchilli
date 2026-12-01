@@ -262,7 +262,23 @@ class _ReminderCard extends StatelessWidget {
                   child: Pill(tr('mark_paid'), color: good, icon: const Icon(Icons.check_rounded, size: 13, color: good)),
                 )
               else if (r.isBill && paidToday)
-                Pill(tr('paid_today'), color: good, icon: const Icon(Icons.verified_rounded, size: 13, color: good))
+                Pressable(
+                  scale: 0.9,
+                  onTap: () async {
+                    if (await confirm(
+                      context,
+                      title: tr('undo_bill_paid_q', [r.label]),
+                      body: tr('undo_bill_paid_body'),
+                      action: tr('undo'),
+                      danger: false,
+                    )) {
+                      HapticFeedback.lightImpact();
+                      await app.unmarkBillPaid(r);
+                      if (context.mounted) toast(context, tr('bill_unpaid_msg', [r.label]));
+                    }
+                  },
+                  child: Pill(tr('paid_today'), color: good, icon: const Icon(Icons.undo_rounded, size: 13, color: good)),
+                )
               else if (r.autoLog)
                 Pill(tr('auto_badge'), color: good),
             ]),

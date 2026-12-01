@@ -987,9 +987,6 @@ class AppState extends ChangeNotifier {
     final prevDay = r.lastLoggedDay;
     final prevEnabled = r.enabled;
     final todayKey = Days.key(Days.today());
-    r.lastLoggedDay = todayKey;
-    if (r.repeat == RepeatRule.once) r.enabled = false;
-    await _store.save(r);
     final e = Expense(
       title: r.label,
       amount: r.amount!,
@@ -999,14 +996,38 @@ class AppState extends ChangeNotifier {
       paidBy: settings.activeMemberId,
     );
     await saveExpense(e);
+    r.lastLoggedDay = todayKey;
+    r.lastLoggedExpenseId = e.id;
+    if (r.repeat == RepeatRule.once) r.enabled = false;
+    await _store.save(r);
+    notifyListeners();
     return (expense: e, prevLastLoggedDay: prevDay, prevEnabled: prevEnabled);
   }
 
   Future<void> undoMarkBillPaid(Reminder r, Expense e, int prevLastLoggedDay, bool prevEnabled) async {
     r.lastLoggedDay = prevLastLoggedDay;
+    r.lastLoggedExpenseId = 0;
     r.enabled = prevEnabled;
     await _store.save(r);
     await deleteExpense(e);
+  }
+
+  Future<void> unmarkBillPaid(Reminder r) async {
+    if (!r.isBill) return;
+    Expense? logged;
+    if (r.lastLoggedExpenseId > 0) {
+      logged = expenses.where((e) => e.id == r.lastLoggedExpenseId).firstOrNull;
+    }
+    logged ??= expenses.reversed.where((e) => e.day == r.lastLoggedDay && e.title == r.label && (e.amount - r.amount!).abs() < 0.01).firstOrNull;
+    r.lastLoggedDay = 0;
+    r.lastLoggedExpenseId = 0;
+    if (r.repeat == RepeatRule.once) r.enabled = true;
+    await _store.save(r);
+    if (logged != null) {
+      await deleteExpense(logged);
+    } else {
+      await _afterChange();
+    }
   }
 
   List<MapEntry<Reminder, DateTime>> get upcomingReminders {
