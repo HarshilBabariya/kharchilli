@@ -1246,7 +1246,17 @@
 "report_send": "रिपोर्ट भेजें",
 "report_empty_hint": "कृपया पहले समस्या का विवरण लिखें।",
 "voice_short": "बोलें",
-"paste_short": "SMS पेस्ट करें"
+"paste_short": "SMS पेस्ट करें",
+"dismiss_all": "सभी हटाएं",
+"dismiss_all_q": "सभी %d भुगतान हटाएं?",
+"dismiss_all_body": "ये बिना दर्ज हुए पेंडिंग सूची से हट जाएंगे।",
+"capture_approved_msg": "%s दर्ज किया गया",
+"bill_paid_msg": "%s का भुगतान दर्ज किया गया",
+"paid_today": "आज भुगतान हुआ",
+"clear_checked": "साफ़ करें",
+"add_upi_title": "%s के लिए UPI ID जोड़ें",
+"upi_confirm_title": "भुगतान पूरा हुआ?",
+"upi_confirm_body": "क्या इस ग्रुप में %2$s को %1$s का हिसाब चुकता चिह्नित करें?"
 },
 "arrays": {
 "mood_lines_happy": [

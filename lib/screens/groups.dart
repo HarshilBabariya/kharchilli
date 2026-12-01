@@ -270,14 +270,37 @@ class _SettleCard extends StatelessWidget {
           const SizedBox(width: 10),
           Text(Fmt.money(t.amount), style: context.tt.titleLarge),
         ]),
-        if (canPay && payeeUpi.isEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(tr('upi_missing', [t.toName]), style: context.tt.bodySmall)),
+        if (canPay && payeeUpi.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Pressable(
+              onTap: () async {
+                final payee = app.member(t.toId);
+                if (payee == null) return;
+                final entered = await askText(context, tr('add_upi_title', [t.toName]), tr('upi_id'), 'name@upi');
+                if (entered != null && entered.trim().isNotEmpty) {
+                  payee.upiId = entered.trim();
+                  await app.updateMember(payee);
+                }
+              },
+              child: Text(
+                tr('upi_missing', [t.toName]),
+                style: context.tt.bodySmall!.copyWith(color: context.cs.primary, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
         const SizedBox(height: 12),
         Row(children: [
           if (canPay && payeeUpi.isNotEmpty) ...[
             Expanded(
               child: KButton(tr('pay_upi_now'), icon: Icons.qr_code_rounded, onTap: () async {
                 final paid = await _launch(Uri(scheme: 'upi', host: 'pay', queryParameters: {'pa': payeeUpi, 'pn': t.toName, 'am': t.amount.toStringAsFixed(2), 'cu': 'INR', 'tn': group.name}));
-                if (!paid && context.mounted) toast(context, tr('upi_no_app'));
+                if (!context.mounted) return;
+                if (!paid) {
+                  toast(context, tr('upi_no_app'));
+                } else if (await confirm(context, title: tr('upi_confirm_title'), body: tr('upi_confirm_body', [Fmt.money(t.amount), t.toName]), action: tr('mark_paid'), danger: false)) {
+                  await app.settle(group, t);
+                }
               }),
             ),
             const SizedBox(width: 10),

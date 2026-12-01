@@ -107,7 +107,23 @@ class _ExpensesTabState extends State<ExpensesTab> {
           Expanded(child: _Tile(tr('vs_last_month'), previous <= 0 ? tr('no_data_yet') : '${spent <= previous ? '-' : '+'}${((spent - previous).abs() / previous * 100).round()}%', spent <= previous ? good : bad)),
         ]),
         const SizedBox(height: 14),
-        TextField(controller: _search, onChanged: (_) => setState(() {}), decoration: InputDecoration(hintText: '${tr('search')} · ${tr('search_hint')}', prefixIcon: const Icon(Icons.search_rounded))),
+        TextField(
+          controller: _search,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            hintText: '${tr('search')} · ${tr('search_hint')}',
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: _search.text.isEmpty
+                ? null
+                : IconButton(
+                    icon: const Icon(Icons.close_rounded, size: 20),
+                    onPressed: () {
+                      _search.clear();
+                      setState(() {});
+                    },
+                  ),
+          ),
+        ),
         const SizedBox(height: 12),
         SizedBox(
           height: 42,
@@ -117,27 +133,49 @@ class _ExpensesTabState extends State<ExpensesTab> {
               Padding(padding: const EdgeInsets.only(right: 8), child: KChip(c.name, icon: c.icon, color: c.tint, selected: _category == c.key, onTap: () => setState(() => _category = c.key))),
           ]),
         ),
-        if (filters > 0)
+        if (filters > 0 || _category != null || query.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: Row(children: [
-              Expanded(
-                child: Text(
-                  [if (_range != _Range.all) tr('range_${_range.name}'), if (_member != null) app.memberName(_member!), if (_mode != null) _mode!.label, Fmt.ledger(AppState.net(list))].join(' · '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.tt.labelMedium,
+            child: KCard(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              radius: 18,
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(
+                      [
+                        if (_category != null) app.category(_category!).name,
+                        if (query.isNotEmpty) '"${_search.text.trim()}"',
+                        if (_range != _Range.all) tr('range_${_range.name}'),
+                        if (_member != null) app.memberName(_member!),
+                        if (_mode != null) _mode!.label,
+                      ].join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.tt.labelMedium,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${Fmt.ledger(AppState.net(list))} · ${tr('n_expenses', [list.length])}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.tt.titleSmall!.copyWith(color: context.cs.primary, fontWeight: FontWeight.w700),
+                    ),
+                  ]),
                 ),
-              ),
-              Pressable(
-                onTap: () => setState(() {
-                  _range = _Range.all;
-                  _member = null;
-                  _mode = null;
-                }),
-                child: Pill(tr('clear_filters'), icon: Icon(Icons.close_rounded, size: 14, color: context.cs.primary)),
-              ),
-            ]),
+                const SizedBox(width: 8),
+                Pressable(
+                  onTap: () => setState(() {
+                    _search.clear();
+                    _category = null;
+                    _range = _Range.all;
+                    _member = null;
+                    _mode = null;
+                  }),
+                  child: Pill(tr('clear_filters'), icon: Icon(Icons.close_rounded, size: 14, color: context.cs.primary)),
+                ),
+              ]),
+            ),
           ),
         if (list.isEmpty) EmptyState(art: 'receipt', title: tr('no_expenses_title'), body: tr('no_expenses_body')),
         ...() {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/app_state.dart';
 import '../core/format.dart';
@@ -225,7 +226,9 @@ class _ReminderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.read(context);
     final r = reminder;
+    final paidToday = r.lastLoggedDay == Days.key(Days.today());
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: KCard(
@@ -242,9 +245,24 @@ class _ReminderCard extends StatelessWidget {
                 Text('$when · ${tr(r.repeat.labelKey)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.bodySmall),
               ]),
             ),
+            const SizedBox(width: 8),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
               if (r.isBill) Text(Fmt.money(r.amount!), style: context.tt.titleMedium!.copyWith(fontWeight: FontWeight.w700)),
-              if (r.autoLog) Pill(tr('auto_badge'), color: good),
+              const SizedBox(height: 4),
+              if (r.isBill && r.enabled && !paidToday)
+                Pressable(
+                  scale: 0.9,
+                  onTap: () async {
+                    HapticFeedback.mediumImpact();
+                    await app.markBillPaid(r);
+                    if (context.mounted) toast(context, tr('bill_paid_msg', [r.label]));
+                  },
+                  child: Pill(tr('mark_paid'), color: good, icon: const Icon(Icons.check_rounded, size: 13, color: good)),
+                )
+              else if (r.isBill && paidToday)
+                Pill(tr('paid_today'), color: good, icon: const Icon(Icons.verified_rounded, size: 13, color: good))
+              else if (r.autoLog)
+                Pill(tr('auto_badge'), color: good),
             ]),
           ]),
         ),

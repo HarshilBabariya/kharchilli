@@ -115,21 +115,37 @@ class _ShoppingScreenState extends State<ShoppingScreen> {
       subtitle: trPlural('shopping_count', app.shopping.length - done.length),
       bottom: done.isEmpty
           ? null
-          : KButton(tr('shopping_log', [done.length]), icon: Icons.receipt_long_rounded, onTap: () {
-              final bought = [...done];
-              open(
-                context,
-                AddExpenseScreen(
-                  draft: VoiceResult(null, app.category(BuiltInCategories.groceries).name, BuiltInCategories.groceries, null, bought.map((i) => i.label).join(', '), false),
-                  onSaved: () {
-                    for (final item in bought) {
-                      app.drop(app.shopping, item);
-                    }
-                  },
-                ),
-                rise: true,
-              );
-            }),
+          : Row(children: [
+              KButton(
+                tr('clear_checked'),
+                tonal: true,
+                expand: false,
+                icon: Icons.delete_sweep_rounded,
+                onTap: () {
+                  for (final item in [...done]) {
+                    app.drop(app.shopping, item);
+                  }
+                },
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: KButton(tr('shopping_log', [done.length]), icon: Icons.receipt_long_rounded, onTap: () {
+                  final bought = [...done];
+                  open(
+                    context,
+                    AddExpenseScreen(
+                      draft: VoiceResult(null, app.category(BuiltInCategories.groceries).name, BuiltInCategories.groceries, null, bought.map((i) => i.label).join(', '), false),
+                      onSaved: () {
+                        for (final item in bought) {
+                          app.drop(app.shopping, item);
+                        }
+                      },
+                    ),
+                    rise: true,
+                  );
+                }),
+              ),
+            ]),
       children: [
         Row(children: [
           Expanded(child: TextField(controller: _entry, textCapitalization: TextCapitalization.sentences, onSubmitted: (_) => _add(app), decoration: InputDecoration(hintText: tr('shopping_hint'), prefixIcon: const Icon(Icons.add_shopping_cart_rounded)))),

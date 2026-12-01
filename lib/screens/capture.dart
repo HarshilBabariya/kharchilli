@@ -1,5 +1,6 @@
 import 'package:android_intent_plus/android_intent.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/app_state.dart';
 import '../core/format.dart';
@@ -46,34 +47,81 @@ class CaptureScreen extends StatelessWidget {
         if (pending.isEmpty)
           EmptyState(art: 'receipt', title: tr('capture_empty_title'), body: tr('capture_empty_body'))
         else ...[
-          SectionTitle(trPlural('capture_pending', pending.length)),
+          SectionTitle(
+            trPlural('capture_pending', pending.length),
+            action: pending.length > 1 ? tr('dismiss_all') : null,
+            onAction: pending.length > 1
+                ? () async {
+                    if (await confirm(context, title: tr('dismiss_all_q', [pending.length]), body: tr('dismiss_all_body'), action: tr('dismiss_all'))) {
+                      await app.dismissAllCaptures();
+                    }
+                  }
+                : null,
+          ),
           for (final c in pending)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: KCard(
-                padding: const EdgeInsets.all(14),
-                child: Column(children: [
-                  Row(children: [
-                    IconTile(c.amount < 0 ? Icons.south_west_rounded : Icons.north_east_rounded, color: c.amount < 0 ? good : context.cs.primary),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(c.merchant.isEmpty ? tr('capture_unknown') : c.merchant, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleMedium),
-                        Text([if (c.source.isNotEmpty) c.source, Fmt.date(c.date, 'd MMM, h:mm a')].join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.bodySmall),
+            Builder(builder: (context) {
+              final title = c.merchant.isEmpty ? tr('capture_unknown') : c.merchant;
+              final guessedKey = app.categoryFor(title) ?? VoiceParser.guessCategory(title, app.customCategoryNames) ?? BuiltInCategories.other;
+              final cat = app.category(guessedKey);
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: KCard(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(children: [
+                    Row(children: [
+                      IconTile(c.amount < 0 ? Icons.south_west_rounded : Icons.north_east_rounded, color: c.amount < 0 ? good : context.cs.primary),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleMedium),
+                          const SizedBox(height: 2),
+                          Text([if (c.source.isNotEmpty) c.source, Fmt.date(c.date, 'd MMM, h:mm a')].join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.bodySmall),
+                        ]),
+                      ),
+                      const SizedBox(width: 8),
+                      Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                        Text(Fmt.ledger(c.amount), style: context.tt.titleLarge!.copyWith(color: c.amount < 0 ? good : null)),
+                        const SizedBox(height: 3),
+                        Pill(cat.name, color: cat.tint, icon: Icon(cat.icon, size: 12, color: cat.tint)),
                       ]),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(Fmt.ledger(c.amount), style: context.tt.titleLarge!.copyWith(color: c.amount < 0 ? good : null)),
+                    ]),
+                    const SizedBox(height: 12),
+                    Row(children: [
+                      Tooltip(message: tr('dismiss'), child: RoundIcon(Icons.close_rounded, onTap: () => app.dismissCapture(c))),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: KButton(
+                          tr('a11y_edit'),
+                          tonal: true,
+                          icon: Icons.edit_rounded,
+                          onTap: () => open(
+                            context,
+                            AddExpenseScreen(
+                              draft: VoiceResult(c.amount.abs(), c.merchant, guessedKey, PaymentMode.upi, null, c.amount < 0),
+                              draftDay: c.date,
+                              onSaved: () => app.dismissCapture(c),
+                            ),
+                            rise: true,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: KButton(
+                          tr('add'),
+                          icon: Icons.check_rounded,
+                          onTap: () async {
+                            HapticFeedback.mediumImpact();
+                            await app.quickApproveCapture(c);
+                            if (context.mounted) toast(context, tr('capture_approved_msg', [title]));
+                          },
+                        ),
+                      ),
+                    ]),
                   ]),
-                  const SizedBox(height: 12),
-                  Row(children: [
-                    Expanded(child: KButton(tr('dismiss'), tonal: true, onTap: () => app.dismissCapture(c))),
-                    const SizedBox(width: 10),
-                    Expanded(child: KButton(tr('add'), icon: Icons.add_rounded, onTap: () => open(context, AddExpenseScreen(draft: VoiceResult(c.amount.abs(), c.merchant, VoiceParser.guessCategory(c.merchant, app.customCategoryNames) ?? BuiltInCategories.other, PaymentMode.upi, null, c.amount < 0), draftDay: c.date, onSaved: () => app.dismissCapture(c)), rise: true))),
-                  ]),
-                ]),
-              ),
-            ),
+                ),
+              );
+            }),
         ],
       ],
     );

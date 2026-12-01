@@ -1246,7 +1246,17 @@
 "report_send": "Send report",
 "report_empty_hint": "Please describe the issue first.",
 "voice_short": "Speak",
-"paste_short": "Paste SMS"
+"paste_short": "Paste SMS",
+"dismiss_all": "Dismiss all",
+"dismiss_all_q": "Dismiss all %d payments?",
+"dismiss_all_body": "They will be removed from the pending review list without being logged.",
+"capture_approved_msg": "Logged %s",
+"bill_paid_msg": "Logged %s as paid",
+"paid_today": "Paid today",
+"clear_checked": "Clear",
+"add_upi_title": "Add UPI ID for %s",
+"upi_confirm_title": "Payment completed?",
+"upi_confirm_body": "Mark %1$s to %2$s as settled in this group?"
 },
 "arrays": {
 "mood_lines_happy": [

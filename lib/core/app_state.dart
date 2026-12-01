@@ -955,6 +955,23 @@ class AppState extends ChangeNotifier {
     await _afterChange();
   }
 
+  Future<void> markBillPaid(Reminder r) async {
+    if (!r.isBill) return;
+    final todayKey = Days.key(Days.today());
+    r.lastLoggedDay = todayKey;
+    if (r.repeat == RepeatRule.once) r.enabled = false;
+    await _store.save(r);
+    final e = Expense(
+      title: r.label,
+      amount: r.amount!,
+      category: r.category ?? BuiltInCategories.other,
+      mode: PaymentMode.upi,
+      day: todayKey,
+      paidBy: settings.activeMemberId,
+    );
+    await saveExpense(e);
+  }
+
   List<MapEntry<Reminder, DateTime>> get upcomingReminders {
     final now = DateTime.now();
     return [
@@ -1128,6 +1145,29 @@ class AppState extends ChangeNotifier {
     captures.remove(c);
     await _store.remove(c);
     notifyListeners();
+  }
+
+  Future<void> dismissAllCaptures() async {
+    for (final c in [...captures]) {
+      await _store.remove(c);
+    }
+    captures.clear();
+    notifyListeners();
+  }
+
+  Future<void> quickApproveCapture(Capture c) async {
+    final title = c.merchant.isEmpty ? tr('capture_unknown') : c.merchant;
+    final cat = categoryFor(title) ?? VoiceParser.guessCategory(title, customCategoryNames) ?? BuiltInCategories.other;
+    final e = Expense(
+      title: title,
+      amount: c.amount,
+      category: cat,
+      mode: PaymentMode.upi,
+      day: Days.key(c.date),
+      paidBy: settings.activeMemberId,
+    );
+    await saveExpense(e);
+    await dismissCapture(c);
   }
 
   // ---- Data

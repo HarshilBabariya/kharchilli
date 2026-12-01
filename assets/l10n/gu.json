@@ -1246,7 +1246,17 @@
 "report_send": "રિપોર્ટ મોકલો",
 "report_empty_hint": "કૃપા કરીને પહેલા સમસ્યાનું વર્ણન લખો.",
 "voice_short": "બોલો",
-"paste_short": "SMS પેસ્ટ કરો"
+"paste_short": "SMS પેસ્ટ કરો",
+"dismiss_all": "બધા કાઢી નાખો",
+"dismiss_all_q": "બધા %d પેમેન્ટ કાઢી નાખવા?",
+"dismiss_all_body": "આ નોંધાયા વગર પેન્ડિંગ યાદીમાંથી દૂર થઈ જશે.",
+"capture_approved_msg": "%s નોંધાઈ ગયું",
+"bill_paid_msg": "%s ચૂકવાયેલ તરીકે નોંધાયું",
+"paid_today": "આજે ચૂકવાયું",
+"clear_checked": "સાફ કરો",
+"add_upi_title": "%s માટે UPI ID ઉમેરો",
+"upi_confirm_title": "ચુકવણી પૂર્ણ થઈ?",
+"upi_confirm_body": "શું આ ગ્રુપમાં %2$s ને %1$s ચૂકવાયેલ તરીકે ચિહ્નિત કરવું?"
 },
 "arrays": {
 "mood_lines_happy": [
