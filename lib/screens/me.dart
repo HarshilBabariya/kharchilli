@@ -99,7 +99,11 @@ class MeTab extends StatelessWidget {
               color: good,
               title: tr('update_available_title', [app.availableUpdate!.version]),
               subtitle: tr('update_available_sub'),
-              onTap: () => launchUrl(Uri.parse(app.availableUpdate!.downloadUrl), mode: LaunchMode.externalApplication),
+              onTap: () async {
+                try {
+                  await launchUrl(Uri.parse(app.availableUpdate!.downloadUrl), mode: LaunchMode.externalApplication);
+                } catch (_) {}
+              },
             ),
           ),
         ],

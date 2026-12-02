@@ -41,8 +41,18 @@ PERMISSIONS = '''    <!-- gharcha-patched -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
         <intent>
             <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="upi" />
         </intent>
     </queries>
     <application'''
@@ -83,7 +93,16 @@ RECEIVERS = ''.join(f'''        <receiver android:name=".{name}Widget" android:e
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
             </intent-filter>
         </receiver>
-''' + ADMOB_META + '''    </application>'''
+''' + ADMOB_META + '''        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.gharcha.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/gharcha_file_paths" />
+        </provider>
+    </application>'''
 
 android = ROOT / 'android' / 'app'
 if android.exists():

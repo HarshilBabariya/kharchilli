@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -20,6 +21,7 @@ class ReportIssueScreen extends StatefulWidget {
 
 class _ReportIssueScreenState extends State<ReportIssueScreen> {
   static const _whatsAppNumber = '916353817930';
+  static const _waChannel = MethodChannel('app.gharcha/whatsapp');
 
   final _desc = TextEditingController();
   String _type = 'bug';
@@ -67,20 +69,27 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
     }
     final msg = buf.toString();
     final subject = 'Gharcha ${tr(typeLabel)} (v$appVersion)';
-    final waUri = Uri.https('wa.me', '/$_whatsAppNumber', {'text': msg});
-    final opened = await launchUrl(waUri, mode: LaunchMode.externalApplication);
-    if (opened) {
-      if (_screenshot != null && mounted) {
-        toast(context, tr('report_wa_attach_hint'));
-      }
+    if (Platform.isAndroid) {
+      try {
+        final sent = await _waChannel.invokeMethod<bool>('sendToWhatsApp', {
+          'phone': _whatsAppNumber,
+          'message': msg,
+          'imagePath': _screenshot?.path,
+        });
+        if (sent == true) return;
+      } catch (_) {}
+    }
+    if (_screenshot != null) {
+      await Share.shareXFiles([_screenshot!], text: msg, subject: subject);
       return;
     }
-    if (mounted) {
-      if (_screenshot != null) {
-        await Share.shareXFiles([_screenshot!], text: msg, subject: subject);
-      } else {
-        await Share.share(msg, subject: subject);
-      }
+    var opened = false;
+    try {
+      final waUri = Uri.https('wa.me', '/$_whatsAppNumber', {'text': msg});
+      opened = await launchUrl(waUri, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+    if (!opened && mounted) {
+      await Share.share(msg, subject: subject);
     }
   }
 
