@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { join } from 'node:path'
 
 const pubspec = readFileSync(new URL('../pubspec.yaml', import.meta.url), 'utf8')
-const version = pubspec.match(/^version: ([^+\s]+)/m)[1]
+const version = pubspec.match(/^version: ([^+\s]+)/m)[1].replace(/\.0$/, '')
 const repo = process.env.GITHUB_REPOSITORY ?? 'HarshilBabariya/housequest'
 const [owner, name] = repo.split('/')
 const downloads = new URL('./public/downloads/', import.meta.url)

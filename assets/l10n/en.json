@@ -1242,7 +1242,7 @@
 "report_describe_hint": "Tell us what went wrong or what we can improve…",
 "report_screenshot": "Attach screenshot",
 "report_screenshot_sub": "Optional — pick an image from gallery",
-"report_device_info": "Include app & device info",
+"report_device_info": "App & device info",
 "report_send": "Send report",
 "report_empty_hint": "Please describe the issue first.",
 "voice_short": "Speak",

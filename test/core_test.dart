@@ -164,11 +164,11 @@ void main() {
 
   group('UpdateService & Backup metadata', () {
     test('compares semantic versions accurately', () {
-      expect(UpdateService.isNewer('1.12.1', '1.12.0'), isTrue);
-      expect(UpdateService.isNewer('1.13.0', '1.12.9'), isTrue);
-      expect(UpdateService.isNewer('2.0.0', '1.99.9'), isTrue);
-      expect(UpdateService.isNewer('1.12.0', '1.12.0'), isFalse);
-      expect(UpdateService.isNewer('1.11.4', '1.12.0'), isFalse);
+      expect(UpdateService.isNewer('2.2', '2.1'), isTrue);
+      expect(UpdateService.isNewer('2.1.1', '2.1'), isTrue);
+      expect(UpdateService.isNewer('3.0', '2.9'), isTrue);
+      expect(UpdateService.isNewer('2.1', '2.1'), isFalse);
+      expect(UpdateService.isNewer('2.0', '2.1'), isFalse);
     });
 
     test('Settings persists lastBackupAt', () {

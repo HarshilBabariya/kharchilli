@@ -530,10 +530,11 @@ class NavRow extends StatelessWidget {
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleMedium),
+              Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.titleMedium),
               if (subtitle != null) Text(subtitle!, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.bodySmall),
             ]),
           ),
+          const SizedBox(width: 8),
           trailing ?? Icon(Icons.chevron_right_rounded, color: context.cs.onSurfaceVariant),
         ]),
       ),
@@ -696,20 +697,61 @@ void toast(BuildContext context, String message, {VoidCallback? onUndo}) {
 }
 
 class AmountKeypad extends StatelessWidget {
-  const AmountKeypad({super.key, required this.value, required this.onChanged});
+  const AmountKeypad({super.key, this.value = '', this.onChanged, this.controller, this.focusNode});
   final String value;
-  final ValueChanged<String> onChanged;
+  final ValueChanged<String>? onChanged;
+  final TextEditingController? controller;
+  final FocusNode? focusNode;
 
   void _press(String key) {
     HapticFeedback.lightImpact();
+    final ctrl = controller;
+    if (ctrl != null) {
+      if (focusNode != null && !focusNode!.hasFocus) focusNode!.requestFocus();
+      final text = ctrl.text;
+      final sel = ctrl.selection;
+      final start = sel.isValid ? sel.start.clamp(0, text.length) : text.length;
+      final end = sel.isValid ? sel.end.clamp(0, text.length) : text.length;
+      if (key == '⌫') {
+        if (start != end) {
+          final next = text.replaceRange(start, end, '');
+          ctrl.value = TextEditingValue(text: next, selection: TextSelection.collapsed(offset: start));
+          onChanged?.call(next);
+        } else if (start > 0) {
+          final next = text.replaceRange(start - 1, start, '');
+          ctrl.value = TextEditingValue(text: next, selection: TextSelection.collapsed(offset: start - 1));
+          onChanged?.call(next);
+        }
+        return;
+      }
+      final insert = key == '.' && start == 0 ? '0.' : key;
+      final candidate = text.replaceRange(start, end, insert);
+      if (candidate.split('.').length > 2) return;
+      if (candidate.contains('.') && candidate.split('.').last.length > 2) return;
+      if (candidate.replaceAll('.', '').length > 9) return;
+      final normalized = (text == '0' && start == 1 && end == 1 && key != '.') ? key : candidate;
+      final offset = normalized == key ? 1 : start + insert.length;
+      ctrl.value = TextEditingValue(text: normalized, selection: TextSelection.collapsed(offset: offset));
+      onChanged?.call(normalized);
+      return;
+    }
     if (key == '⌫') {
-      onChanged(value.isEmpty ? '' : value.substring(0, value.length - 1));
+      onChanged?.call(value.isEmpty ? '' : value.substring(0, value.length - 1));
     } else if (key == '.') {
-      if (!value.contains('.')) onChanged(value.isEmpty ? '0.' : '$value.');
+      if (!value.contains('.')) onChanged?.call(value.isEmpty ? '0.' : '$value.');
     } else {
       final decimals = value.contains('.') ? value.split('.').last.length : 0;
-      if (decimals < 2 && value.replaceAll('.', '').length < 9) onChanged(value == '0' ? key : '$value$key');
+      if (decimals < 2 && value.replaceAll('.', '').length < 9) onChanged?.call(value == '0' ? key : '$value$key');
     }
+  }
+
+  void _clear() {
+    HapticFeedback.mediumImpact();
+    final ctrl = controller;
+    if (ctrl != null) {
+      ctrl.value = const TextEditingValue(text: '', selection: TextSelection.collapsed(offset: 0));
+    }
+    onChanged?.call('');
   }
 
   @override
@@ -727,6 +769,7 @@ class AmountKeypad extends StatelessWidget {
           Pressable(
             scale: 0.86,
             onTap: () => _press(k),
+            onLongPress: k == '⌫' ? _clear : null,
             child: Container(
               alignment: Alignment.center,
               decoration: BoxDecoration(color: context.cs.surfaceContainerHighest, borderRadius: BorderRadius.circular(18)),

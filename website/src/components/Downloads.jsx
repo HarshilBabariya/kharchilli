@@ -44,15 +44,15 @@ export default function Downloads() {
           <li className="step" key={title}><span>{i + 1}</span><div><h4>{title}</h4><p>{body}</p></div></li>
         ))}
       </ol>
-      <details className="changelog">
-        <summary>
-          <span>{download.changelog.title.replace('{version}', APP_VERSION)}</span>
-          <span className="changelog-chevron" aria-hidden="true">▾</span>
-        </summary>
-        <ul>
+      <article className="release-card">
+        <div className="release-head">
+          <span className="eyebrow pill">v{APP_VERSION}</span>
+          <h3>{download.changelog.title.replace('{version}', APP_VERSION)}</h3>
+        </div>
+        <ul className="release-list">
           {download.changelog.items.map((item) => <li key={item}>{item}</li>)}
         </ul>
-      </details>
+      </article>
       <p className="download-foot">
         {download.foot[0]}<a href={REPO_URL} target="_blank" rel="noreferrer">{download.foot[1]}</a>{download.foot[2]}
       </p>

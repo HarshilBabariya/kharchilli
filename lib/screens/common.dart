@@ -125,27 +125,67 @@ Future<String?> pickCategory(BuildContext context, {String? selected}) {
 }
 
 /// One number, typed on the money keypad.
-Future<double?> askAmount(BuildContext context, {required String title, double? initial, String? removeLabel}) {
-  var text = initial == null || initial <= 0 ? '' : Fmt.number(initial).replaceAll(',', '');
-  return showKSheet<double>(
-    context,
-    title: title,
-    builder: (sheet) => StatefulBuilder(
-      builder: (_, setState) => Column(children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: FittedBox(child: Text('${Fmt.symbol}${text.isEmpty ? '0' : text}', style: sheet.tt.displaySmall!.copyWith(color: text.isEmpty ? sheet.cs.onSurfaceVariant : sheet.cs.onSurface))),
-        ),
-        AmountKeypad(value: text, onChanged: (v) => setState(() => text = v)),
-        const SizedBox(height: 14),
-        KButton(tr('save'), onTap: (double.tryParse(text) ?? 0) > 0 ? () => Navigator.of(sheet).pop(double.parse(text)) : null),
-        if (removeLabel != null && (initial ?? 0) > 0) ...[
-          const SizedBox(height: 8),
-          KButton(removeLabel, tonal: true, danger: true, onTap: () => Navigator.of(sheet).pop(0.0)),
-        ],
-      ]),
-    ),
-  );
+Future<double?> askAmount(BuildContext context, {required String title, double? initial, String? removeLabel}) async {
+  final startText = initial == null || initial <= 0 ? '' : Fmt.number(initial).replaceAll(',', '');
+  final ctrl = TextEditingController(text: startText)
+    ..selection = TextSelection.collapsed(offset: startText.length);
+  final focus = FocusNode();
+  try {
+    return await showKSheet<double>(
+      context,
+      title: title,
+      builder: (sheet) => StatefulBuilder(
+        builder: (_, setState) {
+          final parsed = double.tryParse(ctrl.text) ?? 0;
+          return Column(children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                Text(Fmt.symbol, style: sheet.tt.displaySmall!.copyWith(fontSize: 32, color: sheet.cs.onSurfaceVariant)),
+                const SizedBox(width: 4),
+                IntrinsicWidth(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 44, maxWidth: 240),
+                    child: TextField(
+                      controller: ctrl,
+                      focusNode: focus,
+                      autofocus: true,
+                      readOnly: true,
+                      showCursor: true,
+                      keyboardType: TextInputType.none,
+                      textAlign: TextAlign.center,
+                      cursorColor: sheet.cs.primary,
+                      style: sheet.tt.displaySmall!.copyWith(color: sheet.cs.onSurface),
+                      decoration: InputDecoration(
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        filled: false,
+                        isDense: true,
+                        contentPadding: EdgeInsets.zero,
+                        hintText: '0',
+                        hintStyle: sheet.tt.displaySmall!.copyWith(color: sheet.cs.onSurfaceVariant.withValues(alpha: 0.45)),
+                      ),
+                    ),
+                  ),
+                ),
+              ]),
+            ),
+            AmountKeypad(controller: ctrl, focusNode: focus, onChanged: (_) => setState(() {})),
+            const SizedBox(height: 14),
+            KButton(tr('save'), onTap: parsed > 0 ? () => Navigator.of(sheet).pop(parsed) : null),
+            if (removeLabel != null && (initial ?? 0) > 0) ...[
+              const SizedBox(height: 8),
+              KButton(removeLabel, tonal: true, danger: true, onTap: () => Navigator.of(sheet).pop(0.0)),
+            ],
+          ]);
+        },
+      ),
+    );
+  } finally {
+    ctrl.dispose();
+    focus.dispose();
+  }
 }
 
 /// Asks for one line of text.
