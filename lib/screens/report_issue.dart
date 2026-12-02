@@ -67,14 +67,20 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
     }
     final msg = buf.toString();
     final subject = 'Gharcha ${tr(typeLabel)} (v$appVersion)';
-    if (_screenshot != null) {
-      await Share.shareXFiles([_screenshot!], text: msg, subject: subject);
-      return;
-    }
     final waUri = Uri.https('wa.me', '/$_whatsAppNumber', {'text': msg});
     final opened = await launchUrl(waUri, mode: LaunchMode.externalApplication);
-    if (!opened && mounted) {
-      await Share.share(msg, subject: subject);
+    if (opened) {
+      if (_screenshot != null && mounted) {
+        toast(context, tr('report_wa_attach_hint'));
+      }
+      return;
+    }
+    if (mounted) {
+      if (_screenshot != null) {
+        await Share.shareXFiles([_screenshot!], text: msg, subject: subject);
+      } else {
+        await Share.share(msg, subject: subject);
+      }
     }
   }
 

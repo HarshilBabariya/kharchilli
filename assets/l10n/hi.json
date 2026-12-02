@@ -1266,7 +1266,8 @@
 "update_available_sub": "नया अपडेट डाउनलोड करने के लिए टैप करें।",
 "undo_bill_paid_q": "%s का भुगतान पूर्ववत करें?",
 "undo_bill_paid_body": "यह आज का दर्ज खर्च हटा देगा और बिल को फिर से बकाया चिह्नित कर देगा।",
-"bill_unpaid_msg": "%s का भुगतान पूर्ववत किया गया"
+"bill_unpaid_msg": "%s का भुगतान पूर्ववत किया गया",
+"report_wa_attach_hint": "WhatsApp खुल गया — स्क्रीनशॉट जोड़ने के लिए पेपरक्लिप आइकन टैप करें।"
 },
 "arrays": {
 "mood_lines_happy": [

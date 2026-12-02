@@ -1266,7 +1266,8 @@
 "update_available_sub": "નવું અપડેટ ડાઉનલોડ કરવા માટે ટેપ કરો.",
 "undo_bill_paid_q": "%s ની ચુકવણી રદ કરવી?",
 "undo_bill_paid_body": "આ આજનો નોંધાયેલો ખર્ચ દૂર કરશે અને બિલને ફરીથી બાકી તરીકે ચિહ્નિત કરશે.",
-"bill_unpaid_msg": "%s ની ચુકવણી રદ કરવામાં આવી"
+"bill_unpaid_msg": "%s ની ચુકવણી રદ કરવામાં આવી",
+"report_wa_attach_hint": "WhatsApp ખૂલી ગયું — સ્ક્રીનશોટ જોડવા માટે પેપરક્લિપ આઇકન ટેપ કરો."
 },
 "arrays": {
 "mood_lines_happy": [

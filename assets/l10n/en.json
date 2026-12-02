@@ -1266,7 +1266,8 @@
 "update_available_sub": "Tap to download the latest update.",
 "undo_bill_paid_q": "Undo %s payment?",
 "undo_bill_paid_body": "This removes today's logged expense and marks the bill unpaid again.",
-"bill_unpaid_msg": "Undid payment for %s"
+"bill_unpaid_msg": "Undid payment for %s",
+"report_wa_attach_hint": "WhatsApp opened — tap the paperclip icon to attach your screenshot."
 },
 "arrays": {
 "mood_lines_happy": [
