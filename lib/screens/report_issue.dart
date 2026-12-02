@@ -66,15 +66,15 @@ class _ReportIssueScreenState extends State<ReportIssueScreen> {
         ..writeln('Theme: ${app.activeThemeId}');
     }
     final msg = buf.toString();
+    final subject = 'Gharcha ${tr(typeLabel)} (v$appVersion)';
+    if (_screenshot != null) {
+      await Share.shareXFiles([_screenshot!], text: msg, subject: subject);
+      return;
+    }
     final waUri = Uri.https('wa.me', '/$_whatsAppNumber', {'text': msg});
     final opened = await launchUrl(waUri, mode: LaunchMode.externalApplication);
     if (!opened && mounted) {
-      final subject = 'Gharcha ${tr(typeLabel)} (v$appVersion)';
-      if (_screenshot != null) {
-        await Share.shareXFiles([_screenshot!], text: msg, subject: subject);
-      } else {
-        await Share.share(msg, subject: subject);
-      }
+      await Share.share(msg, subject: subject);
     }
   }
 

@@ -6,7 +6,7 @@ import { join } from 'node:path'
 
 const pubspec = readFileSync(new URL('../pubspec.yaml', import.meta.url), 'utf8')
 const version = pubspec.match(/^version: ([^+\s]+)/m)[1].replace(/\.0$/, '')
-const repo = process.env.GITHUB_REPOSITORY ?? 'HarshilBabariya/housequest'
+const repo = process.env.GITHUB_REPOSITORY ?? 'HarshilBabariya/kharchilli'
 const [owner, name] = repo.split('/')
 const downloads = new URL('./public/downloads/', import.meta.url)
 const apk = (existsSync(downloads) ? readdirSync(downloads) : []).find((file) => file.endsWith('.apk'))

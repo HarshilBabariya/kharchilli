@@ -289,7 +289,7 @@
         "Everything stays in the phone’s own database."
       ],
       [
-        "No ads, no tracking",
+        "100% offline & private",
         "Free, and nothing is collected."
       ],
       [
@@ -515,7 +515,7 @@
   "download": {
     "eyebrow": "Get Gharcha {version}",
     "title": "One app, every phone.",
-    "lead": "Free, no ads, no account. Android installs from this page today; the Play Store and App Store listings are on their way.",
+    "lead": "Free, no account, 100% offline data. Android installs from this page today; the Play Store and App Store listings are on their way.",
     "soon": "Coming soon",
     "platforms": {
       "android": {
@@ -523,7 +523,7 @@
         "tagline": "Install the latest build straight from this page.",
         "rows": [
           "Android 7 and newer",
-          "Every feature, no account, no ads",
+          "Every feature, no account, offline-first",
           "Updates install over the previous build and keep your data"
         ]
       },

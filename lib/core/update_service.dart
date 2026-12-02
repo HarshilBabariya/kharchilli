@@ -12,7 +12,7 @@ class UpdateInfo {
 
 /// Lightweight startup check against the website's version.json for sideloaded APKs.
 class UpdateService {
-  static const _defaultUrl = 'https://harshilbabariya.github.io/housequest/version.json';
+  static const _defaultUrl = 'https://harshilbabariya.github.io/kharchilli/version.json';
   static const _envUrl = String.fromEnvironment('UPDATE_URL');
 
   static String get _versionUrl => _envUrl.isNotEmpty ? _envUrl : _defaultUrl;
