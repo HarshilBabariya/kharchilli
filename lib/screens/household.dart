@@ -66,12 +66,103 @@ class KhataScreen extends StatelessWidget {
       title: shop.name,
       builder: (sheet) {
         final app = AppScope.of(sheet);
-        final entries = app.khata.where((k) => k.shopId == shop.id).toList().reversed.toList();
+        final entries = app.khata.where((k) => k.shopId == shop.id).toList()
+          ..sort((a, b) => b.day != a.day ? b.day.compareTo(a.day) : b.id.compareTo(a.id));
         Future<void> add(bool payment) async {
-          final amount = await askAmount(sheet, title: payment ? tr('khata_record_payment') : tr('khata_add_purchase'));
-          if (amount == null || amount <= 0 || !sheet.mounted) return;
-          final note = payment ? '' : await askText(sheet, tr('khata_bought'), tr('note'), tr('khata_note_hint')) ?? '';
-          await app.addKhata(shop, amount, payment: payment, note: note);
+          final amountCtrl = TextEditingController();
+          final amountFocus = FocusNode();
+          final noteCtrl = TextEditingController();
+          var pickedDay = Days.today();
+          var showKeypad = true;
+          try {
+            final result = await showKSheet<({double amount, String note, DateTime date})>(
+              sheet,
+              title: payment ? tr('khata_record_payment') : tr('khata_add_purchase'),
+              pinned: true,
+              builder: (entrySheet) => StatefulBuilder(
+                builder: (ctx, setSheet) {
+                  final parsed = double.tryParse(amountCtrl.text) ?? 0;
+                  return KSheetForm(
+                    body: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                          Text(Fmt.symbol, style: ctx.tt.displaySmall!.copyWith(fontSize: 32, color: ctx.cs.onSurfaceVariant)),
+                          const SizedBox(width: 4),
+                          IntrinsicWidth(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minWidth: 44, maxWidth: 240),
+                              child: TextField(
+                                controller: amountCtrl,
+                                focusNode: amountFocus,
+                                autofocus: true,
+                                readOnly: true,
+                                showCursor: true,
+                                keyboardType: TextInputType.none,
+                                textAlign: TextAlign.center,
+                                cursorColor: ctx.cs.primary,
+                                onTap: () => setSheet(() => showKeypad = true),
+                                style: ctx.tt.displaySmall!.copyWith(color: ctx.cs.onSurface),
+                                decoration: InputDecoration(
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  filled: false,
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                  hintText: '0',
+                                  hintStyle: ctx.tt.displaySmall!.copyWith(color: ctx.cs.onSurfaceVariant.withValues(alpha: 0.45)),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ]),
+                      ),
+                      if (showKeypad) ...[
+                        AmountKeypad(controller: amountCtrl, focusNode: amountFocus, onChanged: (_) => setSheet(() {})),
+                        const SizedBox(height: 12),
+                      ],
+                      NavRow(
+                        icon: Icons.calendar_month_rounded,
+                        color: const Color(0xFF039BE5),
+                        title: tr('date'),
+                        subtitle: Fmt.relativeDay(pickedDay),
+                        onTap: () async {
+                          FocusScope.of(ctx).unfocus();
+                          final d = await showDatePicker(context: ctx, initialDate: pickedDay, firstDate: DateTime(2015), lastDate: DateTime(Days.today().year + 2));
+                          if (d != null) setSheet(() => pickedDay = Days.of(d));
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      KField(
+                        controller: noteCtrl,
+                        label: tr('note'),
+                        hint: payment ? tr('note_hint') : tr('khata_note_hint'),
+                        onTap: () => setSheet(() => showKeypad = false),
+                        onChanged: (_) => setSheet(() {}),
+                      ),
+                    ],
+                    footer: [
+                      KButton(
+                        tr('save'),
+                        icon: Icons.check_rounded,
+                        onTap: parsed > 0
+                            ? () => Navigator.of(entrySheet).pop((amount: parsed, note: noteCtrl.text.trim(), date: pickedDay))
+                            : null,
+                      ),
+                    ],
+                  );
+                },
+              ),
+            );
+            if (result != null) {
+              await app.addKhata(shop, result.amount, payment: payment, note: result.note, date: result.date);
+            }
+          } finally {
+            amountCtrl.dispose();
+            amountFocus.dispose();
+            noteCtrl.dispose();
+          }
         }
 
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -93,7 +184,7 @@ class KhataScreen extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(k.payment ? tr('khata_paid') : (k.note.isEmpty ? tr('khata_bought') : k.note), maxLines: 1, overflow: TextOverflow.ellipsis, style: sheet.tt.titleSmall),
+                    Text(k.note.isNotEmpty ? k.note : (k.payment ? tr('khata_paid') : tr('khata_bought')), maxLines: 1, overflow: TextOverflow.ellipsis, style: sheet.tt.titleSmall),
                     Text(Fmt.date(Days.fromKey(k.day), 'd MMM yyyy'), style: sheet.tt.bodySmall),
                   ]),
                 ),

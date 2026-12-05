@@ -1128,3 +1128,100 @@ const relations = <String>['me', 'partner', 'child', 'parent', 'sibling', 'roomm
 const skinTones = <int>[0xFFFFE0BD, 0xFFF1C27D, 0xFFD9A066, 0xFFB5753F, 0xFF8D5524, 0xFF5C3A21];
 
 const hairColors = <int>[0xFF2A1B17, 0xFF5B3A29, 0xFFB4532A, 0xFFE0B678, 0xFF8E8E8E, 0xFF6D28D9, 0xFF0E9AA7];
+
+
+class PolicyPayment {
+  PolicyPayment({required this.day, required this.amount, this.note = '', this.expenseId = 0});
+  int day;
+  double amount;
+  String note;
+  int expenseId;
+
+  Json toJson() => {'day': day, 'amount': amount, 'note': note, 'expenseId': expenseId};
+
+  static PolicyPayment fromJson(Json j) => PolicyPayment(
+        day: (j['day'] as num).toInt(),
+        amount: (j['amount'] as num).toDouble(),
+        note: j['note'] as String? ?? '',
+        expenseId: (j['expenseId'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class Policy extends Doc {
+  Policy({
+    required this.name,
+    this.insurer = '',
+    this.type = 'term',
+    this.policyNumber = '',
+    this.coverAmount = 0,
+    required this.premium,
+    this.frequency = 'yearly',
+    this.totalInstallments = 15,
+    this.coverTill = '',
+    required this.startDay,
+    this.nominees = '',
+    this.reminderEnabled = true,
+    this.reminderId = 0,
+    List<PolicyPayment>? payments,
+  }) : payments = payments ?? [];
+
+  String name;
+  String insurer;
+  String type; // term, life, health, other
+  String policyNumber;
+  double coverAmount;
+  double premium;
+  String frequency; // yearly, halfYearly, quarterly, monthly
+  int totalInstallments;
+  String coverTill;
+  int startDay;
+  String nominees;
+  bool reminderEnabled;
+  int reminderId;
+  List<PolicyPayment> payments;
+
+  int get paidCount => payments.length;
+  int get remainingCount => totalInstallments > paidCount ? totalInstallments - paidCount : 0;
+  double get totalPayable => premium * totalInstallments;
+  double get totalPaid => payments.fold(0.0, (s, p) => s + p.amount);
+  double get remainingAmount => totalPayable > totalPaid ? totalPayable - totalPaid : 0.0;
+  double get progress => totalInstallments <= 0 ? 0.0 : (paidCount / totalInstallments).clamp(0.0, 1.0);
+
+  @override
+  String get docType => 'policy';
+
+  @override
+  Json toJson() => {
+        'name': name,
+        'insurer': insurer,
+        'type': type,
+        'policyNumber': policyNumber,
+        'coverAmount': coverAmount,
+        'premium': premium,
+        'frequency': frequency,
+        'totalInstallments': totalInstallments,
+        'coverTill': coverTill,
+        'startDay': startDay,
+        'nominees': nominees,
+        'reminderEnabled': reminderEnabled,
+        'reminderId': reminderId,
+        'payments': [for (final p in payments) p.toJson()],
+      };
+
+  static Policy fromJson(Json j) => Policy(
+        name: j['name'] as String? ?? '',
+        insurer: j['insurer'] as String? ?? '',
+        type: j['type'] as String? ?? 'term',
+        policyNumber: j['policyNumber'] as String? ?? '',
+        coverAmount: (j['coverAmount'] as num?)?.toDouble() ?? 0,
+        premium: (j['premium'] as num?)?.toDouble() ?? 0,
+        frequency: j['frequency'] as String? ?? 'yearly',
+        totalInstallments: (j['totalInstallments'] as num?)?.toInt() ?? 1,
+        coverTill: j['coverTill'] as String? ?? '',
+        startDay: (j['startDay'] as num?)?.toInt() ?? Days.key(Days.today()),
+        nominees: j['nominees'] as String? ?? '',
+        reminderEnabled: j['reminderEnabled'] as bool? ?? true,
+        reminderId: (j['reminderId'] as num?)?.toInt() ?? 0,
+        payments: [for (final p in (j['payments'] as List? ?? const [])) PolicyPayment.fromJson((p as Map).cast<String, dynamic>())],
+      );
+}

@@ -99,6 +99,7 @@ class AppState extends ChangeNotifier {
   /// Whether Android notification access is granted, so payments can be captured.
   bool captureOn = false;
   List<Chit> chits = [];
+  List<Policy> policies = [];
 
   bool locked = true;
   final celebrations = <Celebration>[];
@@ -123,6 +124,7 @@ class AppState extends ChangeNotifier {
     services = await _store.load('service', HomeService.fromJson);
     gold = await _store.load('gold', GoldItem.fromJson);
     chits = await _store.load('chit', Chit.fromJson);
+    policies = await _store.load('policy', Policy.fromJson);
     captures = await _store.load('capture', Capture.fromJson);
     goals = await _store.load('goal', Goal.fromJson);
     shopping = await _store.load('shopitem', ShopItem.fromJson);
@@ -1060,8 +1062,8 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> addKhata(Shop s, double amount, {required bool payment, String note = '', PaymentMode mode = PaymentMode.cash}) async {
-    final entry = KhataEntry(shopId: s.id, amount: amount, payment: payment, note: note.trim().capitalised, day: Days.key(Days.today()));
+  Future<void> addKhata(Shop s, double amount, {required bool payment, String note = '', PaymentMode mode = PaymentMode.cash, DateTime? date}) async {
+    final entry = KhataEntry(shopId: s.id, amount: amount, payment: payment, note: note.trim().capitalised, day: Days.key(date ?? Days.today()));
     await _store.save(entry);
     khata.add(entry);
     if (payment) {
@@ -1234,6 +1236,83 @@ class AppState extends ChangeNotifier {
     c.id = 0;
     await _store.save(c);
     captures.add(c);
+    notifyListeners();
+  }
+
+
+  // ---- Insurance & Term Plans
+
+  Future<void> savePolicy(Policy p) async {
+    p.name = p.name.trim().capitalised;
+    p.insurer = p.insurer.trim();
+    p.policyNumber = p.policyNumber.trim();
+    p.coverTill = p.coverTill.trim();
+    p.nominees = p.nominees.trim();
+    if (p.id == 0) policies.add(p);
+
+    // Sync automatic bill reminder so the user never has to set it up manually.
+    final start = Days.fromKey(p.startDay);
+    final existingRem = p.reminderId > 0 ? reminders.where((r) => r.id == p.reminderId).firstOrNull : null;
+    if (p.reminderEnabled) {
+      final rem = existingRem ?? Reminder(title: p.name, hour: 9, minute: 0);
+      rem
+        ..title = p.name
+        ..amount = p.premium
+        ..category = BuiltInCategories.other
+        ..repeat = p.frequency == 'monthly' ? RepeatRule.monthly : RepeatRule.yearly
+        ..dayOfMonth = start.day
+        ..month = start.month
+        ..enabled = true;
+      await saveReminder(rem);
+      p.reminderId = rem.id;
+    } else if (existingRem != null) {
+      await deleteReminder(existingRem);
+      p.reminderId = 0;
+    }
+
+    await _store.save(p);
+    notifyListeners();
+  }
+
+  Future<void> deletePolicy(Policy p) async {
+    if (p.reminderId > 0) {
+      final rem = reminders.where((r) => r.id == p.reminderId).firstOrNull;
+      if (rem != null) await deleteReminder(rem);
+    }
+    policies.remove(p);
+    await _store.remove(p);
+    notifyListeners();
+  }
+
+  Future<void> addPolicyPayment(Policy p, {required double amount, required DateTime date, String note = '', bool logExpense = true}) async {
+    var expenseId = 0;
+    final dayKey = Days.key(date);
+    if (logExpense) {
+      final e = Expense(
+        title: p.name,
+        amount: amount,
+        category: BuiltInCategories.other,
+        mode: PaymentMode.bank,
+        day: dayKey,
+        paidBy: settings.activeMemberId,
+        note: note.trim(),
+      );
+      await saveExpense(e);
+      expenseId = e.id;
+    }
+    p.payments.add(PolicyPayment(day: dayKey, amount: amount, note: note.trim(), expenseId: expenseId));
+    p.payments.sort((a, b) => b.day.compareTo(a.day));
+    await _store.save(p);
+    notifyListeners();
+  }
+
+  Future<void> deletePolicyPayment(Policy p, PolicyPayment pay) async {
+    p.payments.remove(pay);
+    if (pay.expenseId > 0) {
+      final e = expenses.where((x) => x.id == pay.expenseId).firstOrNull;
+      if (e != null) await deleteExpense(e);
+    }
+    await _store.save(p);
     notifyListeners();
   }
 

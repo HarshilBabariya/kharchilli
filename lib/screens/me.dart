@@ -26,6 +26,7 @@ import 'household.dart';
 import 'insights.dart';
 import 'lists.dart';
 import 'lock.dart';
+import 'policies.dart';
 import 'reminders.dart';
 import 'report_issue.dart';
 import 'rewards.dart';
@@ -125,6 +126,7 @@ class MeTab extends StatelessWidget {
           NavRow(icon: Icons.family_restroom_rounded, color: const Color(0xFF7C4DFF), title: tr('family_members'), subtitle: trPlural('family_sub', app.members.length), onTap: () => open(context, const FamilyScreen())),
           NavRow(icon: Icons.track_changes_rounded, color: good, title: tr('budgets'), subtitle: tr('budgets_sub'), onTap: () => open(context, const BudgetsScreen())),
           NavRow(icon: Icons.notifications_active_rounded, color: const Color(0xFFFB8C00), title: tr('reminders_bills'), subtitle: tr('reminders_sub'), onTap: () => open(context, const RemindersScreen())),
+          NavRow(icon: Icons.shield_rounded, color: const Color(0xFF039BE5), title: tr('policies'), subtitle: tr('policies_sub'), onTap: () => open(context, const PoliciesScreen())),
           NavRow(icon: Icons.category_rounded, color: const Color(0xFF039BE5), title: tr('categories'), subtitle: tr('categories_sub'), onTap: () => open(context, const CategoriesScreen())),
           NavRow(icon: Icons.shopping_basket_rounded, color: const Color(0xFF22A861), title: tr('shopping_list'), subtitle: trPlural('shopping_count', app.shopping.where((i) => !i.done).length), onTap: () => open(context, const ShoppingScreen())),
           NavRow(icon: Icons.description_rounded, color: const Color(0xFF8D6E63), title: tr('papers'), subtitle: tr('papers_sub'), onTap: () => open(context, const PapersScreen())),
