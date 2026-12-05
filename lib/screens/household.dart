@@ -142,7 +142,7 @@ class KhataScreen extends StatelessWidget {
                         onChanged: (_) => setSheet(() {}),
                       ),
                     ],
-                    footer: [
+                    actions: [
                       KButton(
                         tr('save'),
                         icon: Icons.check_rounded,

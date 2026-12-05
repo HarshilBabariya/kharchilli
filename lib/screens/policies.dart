@@ -252,7 +252,7 @@ class PoliciesScreen extends StatelessWidget {
                   onChanged: (_) => setSheet(() {}),
                 ),
               ],
-              footer: [
+              actions: [
                 KButton(
                   tr('save'),
                   icon: Icons.check_rounded,
@@ -357,7 +357,7 @@ class PoliciesScreen extends StatelessWidget {
                   trailing: KSwitch(value: reminderOn, onChanged: (v) => setSheet(() => reminderOn = v)),
                 ),
               ],
-              footer: [
+              actions: [
                 KButton(
                   tr('save'),
                   icon: Icons.check_rounded,

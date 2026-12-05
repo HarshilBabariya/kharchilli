@@ -1188,7 +1188,7 @@ class Policy extends Doc {
   double get progress => totalInstallments <= 0 ? 0.0 : (paidCount / totalInstallments).clamp(0.0, 1.0);
 
   @override
-  String get docType => 'policy';
+  String get kind => 'policy';
 
   @override
   Json toJson() => {
