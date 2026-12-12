@@ -1315,7 +1315,13 @@
 "policy_payment_saved": "%s की किस्त दर्ज की गई",
 "policy_delete": "पॉलिसी हटाएं",
 "policy_delete_q": "%s हटाएं?",
-"policy_delete_body": "यह पॉलिसी और इसका ऑटो रिमाइंडर हटा देगा।"
+"policy_delete_body": "यह पॉलिसी और इसका ऑटो रिमाइंडर हटा देगा।",
+"sort_by": "क्रमबद्ध करें",
+"sort_newest": "नवीनतम पहले",
+"sort_oldest": "पुराना पहले",
+"sort_highest": "सबसे अधिक राशि",
+"sort_lowest": "सबसे कम राशि",
+"filter_type": "प्रकार"
 },
 "arrays": {
 "mood_lines_happy": [

@@ -1315,7 +1315,13 @@
 "policy_payment_saved": "%s નો હપ્તો નોંધાયો",
 "policy_delete": "પોલિસી કાઢી નાખો",
 "policy_delete_q": "%s કાઢી નાખવી?",
-"policy_delete_body": "આ પોલિસી અને તેનું ઓટો રિમાઇન્ડર દૂર કરશે."
+"policy_delete_body": "આ પોલિસી અને તેનું ઓટો રિમાઇન્ડર દૂર કરશે.",
+"sort_by": "ક્રમમાં ગોઠવો",
+"sort_newest": "નવું પહેલાં",
+"sort_oldest": "જૂનું પહેલાં",
+"sort_highest": "સૌથી વધુ રકમ",
+"sort_lowest": "સૌથી ઓછી રકમ",
+"filter_type": "પ્રકાર"
 },
 "arrays": {
 "mood_lines_happy": [

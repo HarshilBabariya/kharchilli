@@ -18,13 +18,20 @@ import 'categories.dart';
 import 'rewards.dart';
 
 class ExpenseTile extends StatelessWidget {
-  const ExpenseTile(this.expense, {super.key});
+  const ExpenseTile(this.expense, {super.key, this.showDate = false});
   final Expense expense;
+  final bool showDate;
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final cat = app.category(expense.category);
+    final meta = [
+      if (showDate) Fmt.date(expense.date, 'd MMM'),
+      cat.name,
+      app.memberName(expense.paidBy),
+      expense.mode.label,
+    ].join(' · ');
     return Pressable(
       scale: 0.98,
       onTap: () => open(context, AddExpenseScreen(editing: expense), rise: true),
@@ -37,7 +44,7 @@ class ExpenseTile extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(expense.title.isEmpty ? cat.name : expense.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleMedium),
               const SizedBox(height: 2),
-              Text('${cat.name} · ${app.memberName(expense.paidBy)} · ${expense.mode.label}', maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.bodySmall),
+              Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.bodySmall),
             ]),
           ),
           const SizedBox(width: 10),

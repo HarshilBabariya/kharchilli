@@ -10,6 +10,8 @@ import '../ui/widgets.dart';
 import 'common.dart';
 
 enum _Range { all, week, month, lastMonth }
+enum _Sort { newest, oldest, highest, lowest }
+enum _Kind { all, expense, credit }
 
 class ExpensesTab extends StatefulWidget {
   const ExpensesTab({super.key});
@@ -22,6 +24,8 @@ class _ExpensesTabState extends State<ExpensesTab> {
   final _search = TextEditingController();
   String? _category;
   _Range _range = _Range.all;
+  _Sort _sort = _Sort.newest;
+  _Kind _kind = _Kind.all;
   int? _member;
   PaymentMode? _mode;
   bool _onlyReceipts = false;
@@ -31,6 +35,19 @@ class _ExpensesTabState extends State<ExpensesTab> {
     _search.dispose();
     super.dispose();
   }
+
+  String _sortLabel(_Sort s) => switch (s) {
+        _Sort.newest => tr('sort_newest'),
+        _Sort.oldest => tr('sort_oldest'),
+        _Sort.highest => tr('sort_highest'),
+        _Sort.lowest => tr('sort_lowest'),
+      };
+
+  String _kindLabel(_Kind k) => switch (k) {
+        _Kind.all => tr('all'),
+        _Kind.expense => tr('kind_expense'),
+        _Kind.credit => tr('kind_credit'),
+      };
 
   void _filter() {
     final app = AppScope.read(context);
@@ -50,11 +67,14 @@ class _ExpensesTabState extends State<ExpensesTab> {
                 const SizedBox(height: 18),
               ]);
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            group(tr('sort_by'), [for (final s in _Sort.values) KChip(_sortLabel(s), selected: _sort == s, onTap: () => change(() => _sort = s))]),
             group(tr('date'), [for (final r in _Range.values) KChip(tr('range_${r.name}'), selected: _range == r, onTap: () => change(() => _range = r))]),
-            group(tr('paid_by'), [
-              KChip(tr('all'), selected: _member == null, onTap: () => change(() => _member = null)),
-              for (final m in app.members) MemberChip(m, selected: _member == m.id, onTap: () => change(() => _member = m.id)),
-            ]),
+            group(tr('filter_type'), [for (final k in _Kind.values) KChip(_kindLabel(k), selected: _kind == k, onTap: () => change(() => _kind = k))]),
+            if (app.members.length > 1)
+              group(tr('paid_by'), [
+                KChip(tr('all'), selected: _member == null, onTap: () => change(() => _member = null)),
+                for (final m in app.members) MemberChip(m, selected: _member == m.id, onTap: () => change(() => _member = m.id)),
+              ]),
             group(tr('payment_mode'), [
               KChip(tr('all'), selected: _mode == null, onTap: () => change(() => _mode = null)),
               for (final m in PaymentMode.values) KChip(m.label, icon: m.icon, color: m.color, selected: _mode == m, onTap: () => change(() => _mode = m)),
@@ -65,6 +85,24 @@ class _ExpensesTabState extends State<ExpensesTab> {
       ),
     );
   }
+
+  Widget _dismissibleRow(BuildContext context, AppState app, Expense e, {bool showDate = false}) => Dismissible(
+        key: ValueKey('expense${e.id}'),
+        background: const _SwipeAction(Icons.copy_rounded, Color(0xFF039BE5), Alignment.centerLeft),
+        secondaryBackground: const _SwipeAction(Icons.delete_outline_rounded, bad, Alignment.centerRight),
+        confirmDismiss: (direction) async {
+          if (direction == DismissDirection.endToStart) return true;
+          await app.duplicateExpense(e);
+          if (context.mounted) toast(context, tr('duplicated_msg', [e.title]));
+          return false;
+        },
+        onDismissed: (_) {
+          toast(context, tr('deleted_msg', [e.title]), onUndo: () => app.restoreExpense(e));
+          app.deleteExpense(e);
+          setState(() {});
+        },
+        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4), child: ExpenseTile(e, showDate: showDate)),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -78,22 +116,49 @@ class _ExpensesTabState extends State<ExpensesTab> {
       _Range.month => (Days.key(Days.monthStart(today)), Days.key(DateTime(today.year, today.month + 1, 0))),
       _Range.lastMonth => (Days.key(Days.monthStart(lastMonth)), Days.key(DateTime(lastMonth.year, lastMonth.month + 1, 0))),
     };
-    final filters = (_range == _Range.all ? 0 : 1) + (_member == null ? 0 : 1) + (_mode == null ? 0 : 1);
+    final filters = (_range == _Range.all ? 0 : 1) +
+        (_member == null ? 0 : 1) +
+        (_mode == null ? 0 : 1) +
+        (_kind == _Kind.all ? 0 : 1) +
+        (_sort == _Sort.newest ? 0 : 1);
+
     final list = app.expenses
         .where((e) =>
             (_category == null || e.category == _category) &&
             e.day >= from &&
             e.day <= to &&
+            (_kind == _Kind.all || (_kind == _Kind.credit ? e.isCredit : !e.isCredit)) &&
             (_member == null || e.paidBy == _member) &&
             (_mode == null || e.mode == _mode) &&
             (!_onlyReceipts || e.photo.isNotEmpty) &&
             (query.isEmpty || e.title.toLowerCase().contains(query) || e.note.toLowerCase().contains(query) || e.amount.abs().toStringAsFixed(2).startsWith(query) || e.amount.abs().round().toString() == query))
-        .toList()
-      ..sort((a, b) => b.day != a.day ? b.day.compareTo(a.day) : b.createdAt.compareTo(a.createdAt));
-    final days = <int, List<Expense>>{};
-    for (final e in list) {
-      days.putIfAbsent(e.day, () => []).add(e);
+        .toList();
+
+    switch (_sort) {
+      case _Sort.newest:
+        list.sort((a, b) => b.day != a.day ? b.day.compareTo(a.day) : b.createdAt.compareTo(a.createdAt));
+      case _Sort.oldest:
+        list.sort((a, b) => a.day != b.day ? a.day.compareTo(b.day) : a.createdAt.compareTo(b.createdAt));
+      case _Sort.highest:
+        list.sort((a, b) {
+          final cmp = b.amount.abs().compareTo(a.amount.abs());
+          return cmp != 0 ? cmp : b.day.compareTo(a.day);
+        });
+      case _Sort.lowest:
+        list.sort((a, b) {
+          final cmp = a.amount.abs().compareTo(b.amount.abs());
+          return cmp != 0 ? cmp : b.day.compareTo(a.day);
+        });
     }
+
+    final groupByDay = _sort == _Sort.newest || _sort == _Sort.oldest;
+    final days = <int, List<Expense>>{};
+    if (groupByDay) {
+      for (final e in list) {
+        days.putIfAbsent(e.day, () => []).add(e);
+      }
+    }
+
     final spent = app.spentIn(today), previous = app.spentIn(Days.addMonths(today, -1));
     return KPage(
       title: tr('tab_expenses'),
@@ -126,7 +191,60 @@ class _ExpensesTabState extends State<ExpensesTab> {
                   ),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
+        // Quick inline Sort & Filter dropdowns
+        SizedBox(
+          height: 38,
+          child: ListView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, children: [
+            _DropdownPill<_Sort>(
+              icon: Icons.swap_vert_rounded,
+              label: _sort == _Sort.newest ? tr('sort_by') : _sortLabel(_sort),
+              active: _sort != _Sort.newest,
+              value: _sort,
+              items: [for (final s in _Sort.values) (s, _sortLabel(s))],
+              onSelected: (v) => setState(() => _sort = v),
+            ),
+            const SizedBox(width: 8),
+            _DropdownPill<_Range>(
+              icon: Icons.date_range_rounded,
+              label: _range == _Range.all ? tr('date') : tr('range_${_range.name}'),
+              active: _range != _Range.all,
+              value: _range,
+              items: [for (final r in _Range.values) (r, tr('range_${r.name}'))],
+              onSelected: (v) => setState(() => _range = v),
+            ),
+            const SizedBox(width: 8),
+            _DropdownPill<_Kind>(
+              icon: Icons.sync_alt_rounded,
+              label: _kind == _Kind.all ? tr('filter_type') : _kindLabel(_kind),
+              active: _kind != _Kind.all,
+              value: _kind,
+              items: [for (final k in _Kind.values) (k, _kindLabel(k))],
+              onSelected: (v) => setState(() => _kind = v),
+            ),
+            if (app.members.length > 1) ...[
+              const SizedBox(width: 8),
+              _DropdownPill<int>(
+                icon: Icons.person_rounded,
+                label: _member == null ? tr('paid_by') : app.memberName(_member!),
+                active: _member != null,
+                value: _member ?? -1,
+                items: [(-1, tr('all')), for (final m in app.members) (m.id, m.name)],
+                onSelected: (v) => setState(() => _member = v == -1 ? null : v),
+              ),
+            ],
+            const SizedBox(width: 8),
+            _DropdownPill<int>(
+              icon: Icons.account_balance_wallet_rounded,
+              label: _mode == null ? tr('payment_mode') : _mode!.label,
+              active: _mode != null,
+              value: _mode == null ? -1 : _mode!.index,
+              items: [(-1, tr('all')), for (final m in PaymentMode.values) (m.index, m.label)],
+              onSelected: (v) => setState(() => _mode = v == -1 ? null : PaymentMode.values[v]),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 10),
         SizedBox(
           height: 42,
           child: ListView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, children: [
@@ -147,8 +265,10 @@ class _ExpensesTabState extends State<ExpensesTab> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(
                       [
+                        if (_sort != _Sort.newest) _sortLabel(_sort),
                         if (_category != null) app.category(_category!).name,
                         if (_onlyReceipts) tr('has_receipt'),
+                        if (_kind != _Kind.all) _kindLabel(_kind),
                         if (query.isNotEmpty) '"${_search.text.trim()}"',
                         if (_range != _Range.all) tr('range_${_range.name}'),
                         if (_member != null) app.memberName(_member!),
@@ -173,6 +293,8 @@ class _ExpensesTabState extends State<ExpensesTab> {
                     _search.clear();
                     _category = null;
                     _onlyReceipts = false;
+                    _sort = _Sort.newest;
+                    _kind = _Kind.all;
                     _range = _Range.all;
                     _member = null;
                     _mode = null;
@@ -183,59 +305,123 @@ class _ExpensesTabState extends State<ExpensesTab> {
             ),
           ),
         if (list.isEmpty) EmptyState(art: 'receipt', title: tr('no_expenses_title'), body: tr('no_expenses_body')),
-        ...() {
-          final items = <Widget>[];
-          var seen = 0;
-          var nextAdAt = 25;
-          for (final day in days.entries) {
-            items.add(
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
-                child: Row(children: [
-                  Expanded(child: Text(Fmt.relativeDay(Days.fromKey(day.key)), style: context.tt.labelMedium)),
-                  Text(Fmt.ledger(AppState.net(day.value)), style: context.tt.labelMedium),
-                ]),
-              ),
-            );
-            items.add(
-              KCard(
-                padding: EdgeInsets.zero,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(26),
-                  child: Column(children: [
-                    for (final e in day.value)
-                      Dismissible(
-                        key: ValueKey('expense${e.id}'),
-                        background: const _SwipeAction(Icons.copy_rounded, Color(0xFF039BE5), Alignment.centerLeft),
-                        secondaryBackground: const _SwipeAction(Icons.delete_outline_rounded, bad, Alignment.centerRight),
-                        confirmDismiss: (direction) async {
-                          if (direction == DismissDirection.endToStart) return true;
-                          await app.duplicateExpense(e);
-                          if (context.mounted) toast(context, tr('duplicated_msg', [e.title]));
-                          return false;
-                        },
-                        onDismissed: (_) {
-                          toast(context, tr('deleted_msg', [e.title]), onUndo: () => app.restoreExpense(e));
-                          app.deleteExpense(e);
-                          setState(() {});
-                        },
-                        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4), child: ExpenseTile(e)),
-                      ),
-                  ]),
+        if (list.isNotEmpty && !groupByDay) ...[
+          const SizedBox(height: 14),
+          ...() {
+            final items = <Widget>[];
+            const chunk = 25;
+            for (var i = 0; i < list.length; i += chunk) {
+              final slice = list.sublist(i, (i + chunk).clamp(0, list.length));
+              items.add(
+                KCard(
+                  padding: EdgeInsets.zero,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(26),
+                    child: Column(children: [
+                      for (final e in slice) _dismissibleRow(context, app, e, showDate: true),
+                    ]),
+                  ),
                 ),
-              ),
-            );
-            seen += day.value.length;
-            if (seen >= nextAdAt) {
-              items.add(InlineAdBanner(key: ValueKey('exp_ad_$nextAdAt')));
-              while (nextAdAt <= seen) {
-                nextAdAt += 25;
+              );
+              if (i + chunk < list.length) {
+                items.add(InlineAdBanner(key: ValueKey('exp_flat_ad_$i')));
               }
             }
-          }
-          return items;
-        }(),
+            return items;
+          }(),
+        ],
+        if (list.isNotEmpty && groupByDay)
+          ...() {
+            final items = <Widget>[];
+            var seen = 0;
+            var nextAdAt = 25;
+            for (final day in days.entries) {
+              items.add(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+                  child: Row(children: [
+                    Expanded(child: Text(Fmt.relativeDay(Days.fromKey(day.key)), style: context.tt.labelMedium)),
+                    Text(Fmt.ledger(AppState.net(day.value)), style: context.tt.labelMedium),
+                  ]),
+                ),
+              );
+              items.add(
+                KCard(
+                  padding: EdgeInsets.zero,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(26),
+                    child: Column(children: [
+                      for (final e in day.value) _dismissibleRow(context, app, e),
+                    ]),
+                  ),
+                ),
+              );
+              seen += day.value.length;
+              if (seen >= nextAdAt) {
+                items.add(InlineAdBanner(key: ValueKey('exp_ad_$nextAdAt')));
+                while (nextAdAt <= seen) {
+                  nextAdAt += 25;
+                }
+              }
+            }
+            return items;
+          }(),
       ],
+    );
+  }
+}
+
+class _DropdownPill<T> extends StatelessWidget {
+  const _DropdownPill({
+    required this.icon,
+    required this.label,
+    required this.active,
+    required this.value,
+    required this.items,
+    required this.onSelected,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool active;
+  final T value;
+  final List<(T, String)> items;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.cs;
+    final fg = active ? cs.primary : cs.onSurface;
+    return PopupMenuButton<T>(
+      initialValue: value,
+      onSelected: onSelected,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      color: cs.surface,
+      itemBuilder: (_) => [
+        for (final item in items)
+          PopupMenuItem<T>(
+            value: item.$1,
+            child: Row(children: [
+              Expanded(child: Text(item.$2, style: context.tt.bodyMedium!.copyWith(fontWeight: item.$1 == value ? FontWeight.w700 : FontWeight.w500, color: item.$1 == value ? cs.primary : cs.onSurface))),
+              if (item.$1 == value) Icon(Icons.check_rounded, size: 18, color: cs.primary),
+            ]),
+          ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: active ? cs.primary.withValues(alpha: context.isDark ? 0.2 : 0.12) : cs.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: active ? cs.primary.withValues(alpha: 0.5) : cs.outlineVariant.withValues(alpha: 0.7)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 15, color: active ? cs.primary : cs.onSurfaceVariant),
+          const SizedBox(width: 5),
+          Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: fg)),
+          const SizedBox(width: 2),
+          Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: active ? cs.primary : cs.onSurfaceVariant),
+        ]),
+      ),
     );
   }
 }

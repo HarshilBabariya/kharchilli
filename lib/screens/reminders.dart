@@ -227,61 +227,108 @@ class _ReminderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.read(context);
+    final cs = context.cs;
     final r = reminder;
     final paidToday = r.lastLoggedDay == Days.key(Days.today());
+    final actionFg = context.isDark ? Color.lerp(good, Colors.white, 0.35)! : good;
+
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 12),
       child: KCard(
         onTap: onTap,
         padding: const EdgeInsets.all(14),
         child: Opacity(
           opacity: r.enabled ? 1 : 0.55,
-          child: Row(children: [
-            IconTile(r.isBill ? Icons.receipt_long_rounded : Icons.notifications_active_rounded, color: r.isBill ? const Color(0xFFFB8C00) : context.cs.primary),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(r.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleMedium),
-                Text('$when · ${tr(r.repeat.labelKey)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.bodySmall),
-              ]),
-            ),
-            const SizedBox(width: 8),
-            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              if (r.isBill) Text(Fmt.money(r.amount!), style: context.tt.titleMedium!.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 4),
-              if (r.isBill && r.enabled && !paidToday)
-                Pressable(
-                  scale: 0.9,
-                  onTap: () async {
-                    HapticFeedback.mediumImpact();
-                    final res = await app.markBillPaid(r);
-                    if (res != null && context.mounted) {
-                      toast(context, tr('bill_paid_msg', [r.label]), onUndo: () => app.undoMarkBillPaid(r, res.expense, res.prevLastLoggedDay, res.prevEnabled));
-                    }
-                  },
-                  child: Pill(tr('mark_paid'), color: good, icon: const Icon(Icons.check_rounded, size: 13, color: good)),
-                )
-              else if (r.isBill && paidToday)
-                Pressable(
-                  scale: 0.9,
-                  onTap: () async {
-                    if (await confirm(
-                      context,
-                      title: tr('undo_bill_paid_q', [r.label]),
-                      body: tr('undo_bill_paid_body'),
-                      action: tr('undo'),
-                      danger: false,
-                    )) {
-                      HapticFeedback.lightImpact();
-                      await app.unmarkBillPaid(r);
-                      if (context.mounted) toast(context, tr('bill_unpaid_msg', [r.label]));
-                    }
-                  },
-                  child: Pill(tr('paid_today'), color: good, icon: const Icon(Icons.undo_rounded, size: 13, color: good)),
-                )
-              else if (r.autoLog)
-                Pill(tr('auto_badge'), color: good),
+          child: Column(children: [
+            Row(children: [
+              IconTile(r.isBill ? Icons.receipt_long_rounded : Icons.notifications_active_rounded, color: r.isBill ? const Color(0xFFFB8C00) : cs.primary),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(r.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleMedium),
+                  const SizedBox(height: 2),
+                  Text(r.isBill ? when : '$when · ${tr(r.repeat.labelKey)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.bodySmall),
+                ]),
+              ),
+              if (r.isBill) ...[
+                const SizedBox(width: 10),
+                Text(Fmt.money(r.amount!), style: context.tt.titleLarge!.copyWith(fontWeight: FontWeight.w700)),
+              ],
             ]),
+            if (r.isBill) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Divider(height: 1, thickness: 0.7, color: cs.outlineVariant.withValues(alpha: 0.55)),
+              ),
+              Row(children: [
+                Expanded(
+                  child: Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.repeat_rounded, size: 14, color: cs.onSurfaceVariant),
+                      const SizedBox(width: 4),
+                      Text(tr(r.repeat.labelKey), style: context.tt.bodySmall),
+                    ]),
+                    if (r.autoLog) Pill(tr('auto_badge'), color: good),
+                  ]),
+                ),
+                const SizedBox(width: 8),
+                if (r.enabled && !paidToday)
+                  Pressable(
+                    scale: 0.94,
+                    onTap: () async {
+                      HapticFeedback.mediumImpact();
+                      final res = await app.markBillPaid(r);
+                      if (res != null && context.mounted) {
+                        toast(context, tr('bill_paid_msg', [r.label]), onUndo: () => app.undoMarkBillPaid(r, res.expense, res.prevLastLoggedDay, res.prevEnabled));
+                      }
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: good.withValues(alpha: context.isDark ? 0.18 : 0.11),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: good.withValues(alpha: context.isDark ? 0.45 : 0.35)),
+                      ),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.check_circle_outline_rounded, size: 16, color: actionFg),
+                        const SizedBox(width: 6),
+                        Text(tr('mark_paid'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: actionFg)),
+                      ]),
+                    ),
+                  )
+                else if (paidToday)
+                  Pressable(
+                    scale: 0.94,
+                    onTap: () async {
+                      if (await confirm(
+                        context,
+                        title: tr('undo_bill_paid_q', [r.label]),
+                        body: tr('undo_bill_paid_body'),
+                        action: tr('undo'),
+                        danger: false,
+                      )) {
+                        HapticFeedback.lightImpact();
+                        await app.unmarkBillPaid(r);
+                        if (context.mounted) toast(context, tr('bill_unpaid_msg', [r.label]));
+                      }
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: good.withValues(alpha: context.isDark ? 0.22 : 0.14),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(Icons.check_circle_rounded, size: 15, color: actionFg),
+                        const SizedBox(width: 5),
+                        Text(tr('paid_today'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: actionFg)),
+                        const SizedBox(width: 6),
+                        Icon(Icons.undo_rounded, size: 14, color: actionFg.withValues(alpha: 0.85)),
+                      ]),
+                    ),
+                  ),
+              ]),
+            ],
           ]),
         ),
       ),

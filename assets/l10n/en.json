@@ -1315,7 +1315,13 @@
 "policy_payment_saved": "Logged installment for %s",
 "policy_delete": "Delete policy",
 "policy_delete_q": "Delete %s?",
-"policy_delete_body": "This removes the policy and its automatic reminder."
+"policy_delete_body": "This removes the policy and its automatic reminder.",
+"sort_by": "Sort by",
+"sort_newest": "Newest first",
+"sort_oldest": "Oldest first",
+"sort_highest": "Highest amount",
+"sort_lowest": "Lowest amount",
+"filter_type": "Type"
 },
 "arrays": {
 "mood_lines_happy": [
