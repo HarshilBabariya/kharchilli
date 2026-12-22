@@ -360,21 +360,34 @@ class _FestivalBanner extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(26),
         child: Stack(children: [
-          Positioned(
-            right: -12,
-            bottom: -14,
-            child: IgnorePointer(
-              child: Opacity(
-                opacity: 0.16,
-                child: Flame(size: 98, pack: f.pack, animate: false),
+          if (f.pack == FestivalPack.christmas)
+            const Positioned.fill(child: IgnorePointer(child: ChristmasBannerScene()))
+          else
+            Positioned(
+              right: -12,
+              bottom: -14,
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: 0.16,
+                  child: Flame(size: 98, pack: f.pack, animate: false),
+                ),
               ),
             ),
-          ),
           Padding(
             padding: const EdgeInsets.all(18),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: Text(title, style: context.tt.titleLarge!.copyWith(color: Colors.white))),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: context.tt.titleLarge!.copyWith(
+                      color: f.pack == FestivalPack.christmas ? const Color(0xFFFFE082) : Colors.white,
+                      shadows: f.pack == FestivalPack.christmas
+                          ? [const Shadow(color: Color(0xAA000000), blurRadius: 8, offset: Offset(0, 1))]
+                          : null,
+                    ),
+                  ),
+                ),
                 if (live && app.settings.festiveMode) ...[
                   const SizedBox(width: 10),
                   Pressable(

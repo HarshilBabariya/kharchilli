@@ -925,3 +925,286 @@ class _RaysPainter extends CustomPainter {
   @override
   bool shouldRepaint(_RaysPainter old) => old.turn != turn;
 }
+
+
+/// Blinkit-inspired animated Christmas banner backdrop: deep emerald night sky,
+/// glowing full moon, twinkling stars, snowy pine trees, and Santa's sleigh
+/// pulled by two leaping reindeer gliding smoothly across the sky.
+class ChristmasBannerScene extends StatefulWidget {
+  const ChristmasBannerScene({super.key});
+
+  @override
+  State<ChristmasBannerScene> createState() => _ChristmasBannerSceneState();
+}
+
+class _ChristmasBannerSceneState extends State<ChristmasBannerScene> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 9))..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        builder: (_, __) => CustomPaint(
+          painter: _ChristmasScenePainter(_c.value),
+          child: const SizedBox.expand(),
+        ),
+      );
+}
+
+class _ChristmasScenePainter extends CustomPainter {
+  _ChristmasScenePainter(this.t);
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+
+    // 1. Deep emerald-forest night sky gradient
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF062C22), Color(0xFF0A4031), Color(0xFF05211A)],
+        ).createShader(Offset.zero & size),
+    );
+
+    // 2. Soft twinkling stars & light snow dots (subtle so text stays crisp)
+    const stars = [
+      (0.12, 0.16, 2.2), (0.28, 0.12, 1.6), (0.45, 0.18, 2.0),
+      (0.58, 0.14, 2.6), (0.86, 0.15, 2.4), (0.93, 0.28, 1.8),
+      (0.66, 0.42, 1.5), (0.88, 0.44, 1.9), (0.38, 0.78, 1.4),
+    ];
+    for (var i = 0; i < stars.length; i++) {
+      final (sx, sy, sr) = stars[i];
+      final twinkle = 0.35 + 0.55 * (0.5 + 0.5 * sin(t * 2 * pi * 2 + i * 1.3));
+      final cx = w * sx, cy = h * sy;
+      final p = Paint()..color = const Color(0xFFFFF3C4).withValues(alpha: twinkle);
+      canvas.drawCircle(Offset(cx, cy), sr, p);
+      if (sr >= 2.2) {
+        final cross = Paint()..color = const Color(0xFFFFE082).withValues(alpha: twinkle * 0.75)..strokeWidth = 1.0..strokeCap = StrokeCap.round;
+        canvas.drawLine(Offset(cx - sr * 2.2, cy), Offset(cx + sr * 2.2, cy), cross);
+        canvas.drawLine(Offset(cx, cy - sr * 2.2), Offset(cx, cy + sr * 2.2), cross);
+      }
+    }
+
+    // 3. Glowing full moon on the upper-right
+    final moonCenter = Offset(w * 0.76, h * 0.36);
+    final moonR = (h * 0.21).clamp(24.0, 38.0);
+    canvas.drawCircle(
+      moonCenter,
+      moonR * 2.1,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFFFFF3C4).withValues(alpha: 0.34),
+            const Color(0xFFFFD54F).withValues(alpha: 0.08),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromCircle(center: moonCenter, radius: moonR * 2.1)),
+    );
+    canvas.drawCircle(
+      moonCenter,
+      moonR,
+      Paint()
+        ..shader = const RadialGradient(
+          center: Alignment(-0.25, -0.25),
+          colors: [Color(0xFFFFFDE7), Color(0xFFFFECB3), Color(0xFFFFD54F)],
+        ).createShader(Rect.fromCircle(center: moonCenter, radius: moonR)),
+    );
+
+    // 4. Animated Santa Sleigh + 2 Leaping Reindeer gliding across the sky
+    // Moves smoothly from right-of-left-edge across the moon and off-screen
+    final glideX = -w * 0.28 + t * (w * 1.56);
+    final glideY = h * 0.34 + sin(t * 2 * pi * 2) * 5.0;
+    _paintSantaAndReindeer(canvas, Offset(glideX, glideY), (h / 170.0).clamp(0.75, 1.15), t);
+
+    // 5. Snowy rolling hill along the bottom-right
+    final hill = Path()
+      ..moveTo(0, h * 0.92)
+      ..quadraticBezierTo(w * 0.35, h * 0.85, w * 0.68, h * 0.89)
+      ..quadraticBezierTo(w * 0.88, h * 0.83, w, h * 0.87)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      hill,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.white.withValues(alpha: 0.22), Colors.white.withValues(alpha: 0.08)],
+        ).createShader(Rect.fromLTWH(0, h * 0.82, w, h * 0.18)),
+    );
+
+    // 6. Layered evergreen Christmas trees on the right and far-left bottom corners
+    _paintTree(canvas, Offset(w * 0.89, h * 0.94), h * 0.34, true, t);
+    _paintTree(canvas, Offset(w * 0.77, h * 0.95), h * 0.23, false, t);
+    _paintTree(canvas, Offset(w * 0.97, h * 0.96), h * 0.22, false, t);
+    _paintTree(canvas, Offset(w * 0.06, h * 0.96), h * 0.20, false, t);
+
+    // 7. Gentle falling snow particles
+    for (var i = 0; i < 14; i++) {
+      final seed = (i * 0.37) % 1.0;
+      final fx = (w * ((i * 0.19 + 0.07) % 1.0) + sin(t * 2 * pi + i) * 8.0) % w;
+      final fy = ((seed + t) % 1.0) * h;
+      canvas.drawCircle(
+        Offset(fx, fy),
+        1.2 + (i % 3) * 0.55,
+        Paint()..color = Colors.white.withValues(alpha: 0.28 + (i % 3) * 0.12),
+      );
+    }
+
+    // 8. Subtle gold filigree inner border
+    final borderRect = RRect.fromRectAndRadius(Rect.fromLTWH(6, 6, w - 12, h - 12), const Radius.circular(21));
+    canvas.drawRRect(
+      borderRect,
+      Paint()
+        ..color = const Color(0xFFFFD54F).withValues(alpha: 0.32)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1,
+    );
+  }
+
+  void _paintSantaAndReindeer(Canvas canvas, Offset origin, double s, double t) {
+    canvas.save();
+    canvas.translate(origin.dx, origin.dy);
+    canvas.scale(s);
+
+    // Golden stardust trail behind the sleigh
+    for (var i = 1; i <= 7; i++) {
+      final alpha = (0.55 - i * 0.07).clamp(0.0, 1.0);
+      canvas.drawCircle(
+        Offset(-i * 9.5, sin(t * 8 + i) * 3.0 + 4),
+        2.6 - i * 0.25,
+        Paint()..color = const Color(0xFFFFE082).withValues(alpha: alpha),
+      );
+    }
+
+    // Golden reins connecting sleigh to reindeer
+    final reinPaint = Paint()
+      ..color = const Color(0xFFFFD54F).withValues(alpha: 0.8)
+      ..strokeWidth = 1.1
+      ..style = PaintingStyle.stroke;
+    canvas.drawPath(
+      Path()
+        ..moveTo(14, 0)
+        ..quadraticBezierTo(34, 6, 52, -2)
+        ..quadraticBezierTo(68, 4, 86, -4),
+      reinPaint,
+    );
+
+    // Sleigh runner (gold)
+    final runner = Paint()
+      ..color = const Color(0xFFFFD54F)
+      ..strokeWidth = 2.0
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    canvas.drawPath(
+      Path()
+        ..moveTo(-16, 12)
+        ..lineTo(14, 12)
+        ..quadraticBezierTo(21, 12, 22, 6),
+      runner,
+    );
+
+    // Sleigh body (crimson)
+    final sleigh = Path()
+      ..moveTo(-15, 2)
+      ..lineTo(12, 2)
+      ..quadraticBezierTo(18, 2, 16, 10)
+      ..lineTo(-13, 10)
+      ..quadraticBezierTo(-18, 10, -15, 2)
+      ..close();
+    canvas.drawPath(sleigh, Paint()..color = const Color(0xFFC62828));
+    canvas.drawLine(const Offset(-14, 3), const Offset(13, 3), Paint()..color = const Color(0xFFFFD54F)..strokeWidth = 1.6);
+
+    // Gift sack in back of sleigh
+    canvas.drawCircle(const Offset(-9, -1), 5.5, Paint()..color = const Color(0xFF8D6E63));
+    canvas.drawCircle(const Offset(-10, -5), 2.5, Paint()..color = const Color(0xFF2E7D32));
+
+    // Santa (coat, head, beard, red hat with white pom-pom)
+    canvas.drawCircle(const Offset(3, 0), 5.2, Paint()..color = const Color(0xFFD32F2F));
+    canvas.drawCircle(const Offset(4, -6), 3.6, Paint()..color = const Color(0xFFFFCCBC));
+    canvas.drawCircle(const Offset(5.5, -4.2), 2.4, Paint()..color = Colors.white); // beard
+    canvas.drawPath(
+      Path()..moveTo(0.5, -8)..lineTo(7.5, -8)..lineTo(2, -14)..close(),
+      Paint()..color = const Color(0xFFD32F2F),
+    );
+    canvas.drawCircle(const Offset(1.5, -14), 1.6, Paint()..color = Colors.white);
+
+    // Two leaping reindeer
+    _paintReindeer(canvas, Offset(46, sin(t * 2 * pi * 4) * 2.5), false);
+    _paintReindeer(canvas, Offset(80, sin(t * 2 * pi * 4 + 1.2) * 2.5 - 2), true);
+
+    canvas.restore();
+  }
+
+  void _paintReindeer(Canvas canvas, Offset pos, bool rudolph) {
+    canvas.save();
+    canvas.translate(pos.dx, pos.dy);
+    final body = Paint()..color = const Color(0xFFBC7E4A);
+    final dark = Paint()..color = const Color(0xFF8D5B32)..strokeWidth = 1.6..strokeCap = StrokeCap.round;
+
+    // Torso
+    canvas.drawOval(Rect.fromCenter(center: const Offset(0, 1), width: 16, height: 7.5), body);
+    // Neck & head
+    canvas.drawLine(const Offset(6, -1), const Offset(10, -7), Paint()..color = const Color(0xFFBC7E4A)..strokeWidth = 3.2..strokeCap = StrokeCap.round);
+    canvas.drawOval(Rect.fromCenter(center: const Offset(12, -8), width: 7.5, height: 4.5), body);
+    // Antlers
+    canvas.drawLine(const Offset(10, -10), const Offset(8, -15), dark..strokeWidth = 1.2);
+    canvas.drawLine(const Offset(11, -10), const Offset(12, -15), dark);
+    // Leaping legs
+    canvas.drawLine(const Offset(-5, 3), const Offset(-11, 9), dark..strokeWidth = 1.6);
+    canvas.drawLine(const Offset(4, 3), const Offset(11, 8), dark);
+    // Glowing red nose for lead reindeer (Rudolph)
+    if (rudolph) {
+      canvas.drawCircle(const Offset(16, -8), 2.0, Paint()..color = const Color(0xFFFF1744));
+    }
+    canvas.restore();
+  }
+
+  void _paintTree(Canvas canvas, Offset base, double height, bool decorated, double t) {
+    final w = height * 0.62;
+    // Trunk
+    canvas.drawRect(Rect.fromCenter(center: Offset(base.dx, base.dy), width: w * 0.16, height: height * 0.18), Paint()..color = const Color(0xFF4E342E));
+    // 3 evergreen tiers
+    final colors = [const Color(0xFF145A32), const Color(0xFF1E7E46), const Color(0xFF279B57)];
+    for (var i = 0; i < 3; i++) {
+      final tierTop = base.dy - height * (0.48 + i * 0.24);
+      final tierBot = base.dy - height * (0.08 + i * 0.22);
+      final tierHalfW = w * (0.52 - i * 0.12);
+      final p = Path()
+        ..moveTo(base.dx, tierTop)
+        ..lineTo(base.dx - tierHalfW, tierBot)
+        ..lineTo(base.dx + tierHalfW, tierBot)
+        ..close();
+      canvas.drawPath(p, Paint()..color = colors[i].withValues(alpha: decorated ? 0.95 : 0.65));
+      // Snow frost along tier edges
+      canvas.drawPath(
+        Path()..moveTo(base.dx - tierHalfW * 0.85, tierBot - 1)..lineTo(base.dx + tierHalfW * 0.85, tierBot - 1),
+        Paint()..color = Colors.white.withValues(alpha: 0.28)..strokeWidth = 1.8..strokeCap = StrokeCap.round,
+      );
+    }
+    if (decorated) {
+      // Gold star on top
+      final starY = base.dy - height * 0.98;
+      canvas.drawCircle(Offset(base.dx, starY), 3.8, Paint()..color = const Color(0xFFFFD54F));
+      // Twinkling ornaments
+      final glow = 0.55 + 0.45 * sin(t * 2 * pi * 3);
+      canvas.drawCircle(Offset(base.dx - w * 0.16, base.dy - height * 0.34), 2.3, Paint()..color = const Color(0xFFFF5252).withValues(alpha: glow));
+      canvas.drawCircle(Offset(base.dx + w * 0.14, base.dy - height * 0.28), 2.3, Paint()..color = const Color(0xFFFFD54F).withValues(alpha: 1.1 - glow * 0.5));
+      canvas.drawCircle(Offset(base.dx - w * 0.06, base.dy - height * 0.56), 2.1, Paint()..color = const Color(0xFF80DEEA).withValues(alpha: glow));
+      canvas.drawCircle(Offset(base.dx + w * 0.10, base.dy - height * 0.48), 2.1, Paint()..color = const Color(0xFFFF5252).withValues(alpha: 1.1 - glow * 0.5));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ChristmasScenePainter old) => old.t != t;
+}
