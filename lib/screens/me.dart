@@ -30,6 +30,7 @@ import 'policies.dart';
 import 'reminders.dart';
 import 'report_issue.dart';
 import 'rewards.dart';
+import 'test_lab.dart';
 import 'tour.dart';
 
 const appVersion = '2.1';
@@ -91,6 +92,19 @@ class MeTab extends StatelessWidget {
               ]),
             ]),
           ),
+        if (testToolsEnabled) ...[
+          const SizedBox(height: 14),
+          KCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: NavRow(
+              icon: Icons.science_rounded,
+              color: const Color(0xFF7C4DFF),
+              title: 'Test Lab (Festivals & Capture)',
+              subtitle: app.debugFestivalOverride == null ? 'Switch festivals & test capture' : 'Active: ${app.debugFestivalOverride!.label}',
+              onTap: () => open(context, const TestLabScreen()),
+            ),
+          ),
+        ],
         if (app.availableUpdate != null) ...[
           const SizedBox(height: 14),
           KCard(

@@ -1321,7 +1321,8 @@
 "sort_oldest": "पुराना पहले",
 "sort_highest": "सबसे अधिक राशि",
 "sort_lowest": "सबसे कम राशि",
-"filter_type": "प्रकार"
+"filter_type": "प्रकार",
+"range_custom": "कस्टम अवधि…"
 },
 "arrays": {
 "mood_lines_happy": [

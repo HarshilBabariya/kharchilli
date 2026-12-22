@@ -1321,7 +1321,8 @@
 "sort_oldest": "Oldest first",
 "sort_highest": "Highest amount",
 "sort_lowest": "Lowest amount",
-"filter_type": "Type"
+"filter_type": "Type",
+"range_custom": "Custom range…"
 },
 "arrays": {
 "mood_lines_happy": [

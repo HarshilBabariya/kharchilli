@@ -45,6 +45,8 @@ class ImportResult {
   final int invalid;
 }
 
+const testToolsEnabled = bool.fromEnvironment('TEST_TOOLS');
+
 class AppState extends ChangeNotifier {
   AppState(this._store);
 
@@ -418,9 +420,55 @@ class AppState extends ChangeNotifier {
 
   // ---- Festivals
 
-  FestivalDay? get festival => FestivalCalendar.active(Days.today());
-  FestivalDay? get upcomingFestival => FestivalCalendar.upcoming(Days.today());
+  FestivalPack? debugFestivalOverride;
+
+  FestivalDay? get festival {
+    final ov = debugFestivalOverride;
+    if (ov != null) {
+      final f = Festival.values.where((x) => x.pack == ov).firstOrNull ?? Festival.christmas;
+      return FestivalDay(f, Days.today().year, true);
+    }
+    return FestivalCalendar.active(Days.today());
+  }
+
+  FestivalDay? get upcomingFestival => debugFestivalOverride != null ? null : FestivalCalendar.upcoming(Days.today());
   bool get festiveLive => settings.festiveMode && festival != null;
+  FestivalPack? get activeFestivalPack => festiveLive ? festival?.festival.pack : null;
+
+  void setDebugFestival(FestivalPack? pack) {
+    debugFestivalOverride = pack;
+    if (pack != null) {
+      settings.festiveMode = true;
+      settings.festivalThemeSkipped = '';
+    }
+    notifyListeners();
+  }
+
+  void triggerDebugFestivalCelebration() {
+    final f = festival;
+    if (f == null) return;
+    celebrations.add(Celebration(
+      CelebrationKind.festival,
+      title: f.festival.title(me?.name ?? ''),
+      body: f.festival.line,
+      sound: f.festival.pack.sound,
+      festival: f,
+    ));
+    notifyListeners();
+  }
+
+  Future<void> simulateCapture() async {
+    final c = Capture(
+      amount: 245,
+      merchant: 'Swiggy Instamart',
+      source: 'HDFC Bank SMS',
+      raw: 'Rs.245.00 debited via UPI to Swiggy Instamart',
+      at: DateTime.now().millisecondsSinceEpoch,
+    );
+    await _store.save(c);
+    captures.add(c);
+    notifyListeners();
+  }
   bool get festivalClaimed => festival != null && settings.festivalsClaimed.contains(festival!.key);
 
   String get activeThemeId {

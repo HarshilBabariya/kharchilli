@@ -1321,7 +1321,8 @@
 "sort_oldest": "જૂનું પહેલાં",
 "sort_highest": "સૌથી વધુ રકમ",
 "sort_lowest": "સૌથી ઓછી રકમ",
-"filter_type": "પ્રકાર"
+"filter_type": "પ્રકાર",
+"range_custom": "કસ્ટમ અવધિ…"
 },
 "arrays": {
 "mood_lines_happy": [

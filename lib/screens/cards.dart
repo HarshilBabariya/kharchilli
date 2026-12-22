@@ -8,6 +8,7 @@ import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/models.dart';
 import '../ui/avatar.dart';
+import '../ui/effects.dart';
 import '../ui/glyphs.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
@@ -402,7 +403,7 @@ class MonthCard extends StatelessWidget {
               if (before > 0) fact(spent <= before ? Icons.trending_down_rounded : Icons.trending_up_rounded, tr('vs_last_month'), '${spent <= before ? '-' : '+'}${((spent - before).abs() / before * 100).round()}%', colour: spent <= before ? good : bad),
               if (top != null) fact(top.key.icon, tr('recap_top'), Fmt.money(top.value), subtitle: top.key.name),
               if (income > 0) fact(Icons.savings_rounded, tr('recap_saved'), spent > income ? '-${Fmt.money(spent - income)}' : Fmt.money(income - spent), colour: spent > income ? bad : good),
-              fact(Icons.local_fire_department_rounded, tr('stat_streak'), '${app.streak}'),
+              fact(streakIconFor(app.activeFestivalPack), tr('stat_streak'), '${app.streak}'),
             ]),
           ),
         ),

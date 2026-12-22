@@ -431,7 +431,7 @@ class KPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final pushed = !(ModalRoute.of(context)?.isFirst ?? true);
     final inset = MediaQuery.paddingOf(context).bottom;
-    final clearance = bottom != null ? 100.0 : 24.0;
+    final clearance = bottom != null ? 128.0 : 24.0;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Backdrop(

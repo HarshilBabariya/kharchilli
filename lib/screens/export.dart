@@ -14,6 +14,7 @@ import '../core/format.dart';
 import '../core/l10n.dart';
 import '../core/parsers.dart';
 import '../ui/glyphs.dart';
+import '../ui/effects.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'cards.dart';
@@ -221,7 +222,7 @@ class _WeeklyCard extends StatelessWidget {
           ],
           const Spacer(),
           Row(children: [
-            Pill('${app.streak}', onDark: true, icon: const Icon(Icons.local_fire_department_rounded, size: 15, color: Colors.white)),
+            Pill('${app.streak}', onDark: true, icon: Icon(streakIconFor(app.activeFestivalPack), size: 15, color: Colors.white)),
             const SizedBox(width: 8),
             Pill(Fmt.number(app.settings.points), onDark: true, icon: const Coin(size: 15)),
           ]),

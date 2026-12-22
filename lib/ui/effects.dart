@@ -227,8 +227,53 @@ class _FlameState extends State<Flame> with SingleTickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(animation: _c, builder: (_, __) => CustomPaint(size: Size.square(widget.size), painter: _FlamePainter(_c.value, widget.lit, context.cs.onSurfaceVariant)));
+  Widget build(BuildContext context) {
+    final pack = AppScope.of(context).activeFestivalPack;
+    if (pack != null) {
+      final (icon, colors, spin) = festiveStreakStyle(pack);
+      return AnimatedBuilder(
+        animation: _c,
+        builder: (_, __) {
+          final pulse = 1.0 + sin(_c.value * 2 * pi) * 0.08;
+          final angle = spin ? _c.value * 2 * pi : sin(_c.value * 2 * pi) * 0.08;
+          final child = Transform.rotate(
+            angle: angle,
+            child: Transform.scale(
+              scale: widget.lit ? pulse : 1.0,
+              child: widget.lit
+                  ? ShaderMask(
+                      shaderCallback: (bounds) => LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: colors,
+                      ).createShader(bounds),
+                      child: Icon(icon, size: widget.size * 0.92, color: Colors.white),
+                    )
+                  : Icon(icon, size: widget.size * 0.92, color: context.cs.onSurfaceVariant.withValues(alpha: 0.35)),
+            ),
+          );
+          return SizedBox.square(dimension: widget.size, child: Center(child: child));
+        },
+      );
+    }
+    return AnimatedBuilder(animation: _c, builder: (_, __) => CustomPaint(size: Size.square(widget.size), painter: _FlamePainter(_c.value, widget.lit, context.cs.onSurfaceVariant)));
+  }
 }
+
+/// Returns (icon, gradientColors, fullSpin) for the active festival's streak icon.
+(IconData, List<Color>, bool) festiveStreakStyle(FestivalPack pack) => switch (pack) {
+      FestivalPack.christmas => (Icons.ac_unit_rounded, const [Color(0xFF80DEEA), Color(0xFFFFFFFF)], true),
+      FestivalPack.diwali => (Icons.celebration_rounded, const [Color(0xFFFFD54F), Color(0xFFFF6D00)], false),
+      FestivalPack.holi => (Icons.palette_rounded, const [Color(0xFFFF4081), Color(0xFFFFD740), Color(0xFF00E5FF)], false),
+      FestivalPack.uttarayan => (Icons.change_history_rounded, const [Color(0xFF29B6F6), Color(0xFFFFCA28)], false),
+      FestivalPack.tiranga => (Icons.flag_rounded, const [Color(0xFFFF9933), Color(0xFFFFFFFF), Color(0xFF138808)], false),
+      FestivalPack.rakhi => (Icons.auto_awesome_rounded, const [Color(0xFFF06292), Color(0xFFFFD54F)], false),
+      FestivalPack.ganesh => (Icons.temple_hindu_rounded, const [Color(0xFFFF7043), Color(0xFFFFCA28)], false),
+      FestivalPack.navratri => (Icons.music_note_rounded, const [Color(0xFFEF5350), Color(0xFFFFB300)], false),
+      FestivalPack.newYear => (Icons.flare_rounded, const [Color(0xFFB388FF), Color(0xFFFFD54F)], true),
+    };
+
+IconData streakIconFor(FestivalPack? pack) => pack == null ? Icons.local_fire_department_rounded : festiveStreakStyle(pack).$1;
 
 class _FlamePainter extends CustomPainter {
   _FlamePainter(this.t, this.lit, this.off);

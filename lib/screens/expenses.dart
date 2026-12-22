@@ -9,7 +9,7 @@ import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'common.dart';
 
-enum _Range { all, week, month, lastMonth }
+enum _Range { all, week, month, lastMonth, custom }
 enum _Sort { newest, oldest, highest, lowest }
 enum _Kind { all, expense, credit }
 
@@ -24,6 +24,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
   final _search = TextEditingController();
   String? _category;
   _Range _range = _Range.all;
+  DateTimeRange? _customRange;
   _Sort _sort = _Sort.newest;
   _Kind _kind = _Kind.all;
   int? _member;
@@ -49,6 +50,30 @@ class _ExpensesTabState extends State<ExpensesTab> {
         _Kind.credit => tr('kind_credit'),
       };
 
+  String _rangeLabel(_Range r) {
+    if (r == _Range.custom && _customRange != null) {
+      return '${Fmt.date(_customRange!.start, 'd MMM')} – ${Fmt.date(_customRange!.end, 'd MMM')}';
+    }
+    return tr('range_${r.name}');
+  }
+
+  Future<void> _pickCustomRange() async {
+    final today = Days.today();
+    final initial = _customRange ?? DateTimeRange(start: DateTime(today.year, today.month, 1), end: today);
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2015),
+      lastDate: DateTime(today.year + 2),
+      initialDateRange: initial,
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _customRange = DateTimeRange(start: Days.of(picked.start), end: Days.of(picked.end));
+        _range = _Range.custom;
+      });
+    }
+  }
+
   void _filter() {
     final app = AppScope.read(context);
     showKSheet<void>(
@@ -68,7 +93,21 @@ class _ExpensesTabState extends State<ExpensesTab> {
               ]);
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             group(tr('sort_by'), [for (final s in _Sort.values) KChip(_sortLabel(s), selected: _sort == s, onTap: () => change(() => _sort = s))]),
-            group(tr('date'), [for (final r in _Range.values) KChip(tr('range_${r.name}'), selected: _range == r, onTap: () => change(() => _range = r))]),
+            group(tr('date'), [
+              for (final r in _Range.values)
+                KChip(
+                  _rangeLabel(r),
+                  selected: _range == r,
+                  onTap: () async {
+                    if (r == _Range.custom) {
+                      await _pickCustomRange();
+                      if (sheet.mounted) setSheet(() {});
+                    } else {
+                      change(() => _range = r);
+                    }
+                  },
+                ),
+            ]),
             group(tr('filter_type'), [for (final k in _Kind.values) KChip(_kindLabel(k), selected: _kind == k, onTap: () => change(() => _kind = k))]),
             if (app.members.length > 1)
               group(tr('paid_by'), [
@@ -115,6 +154,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
       _Range.week => (Days.key(DateTime(today.year, today.month, today.day - 6)), Days.key(today)),
       _Range.month => (Days.key(Days.monthStart(today)), Days.key(DateTime(today.year, today.month + 1, 0))),
       _Range.lastMonth => (Days.key(Days.monthStart(lastMonth)), Days.key(DateTime(lastMonth.year, lastMonth.month + 1, 0))),
+      _Range.custom => _customRange == null ? (0, 99999999) : (Days.key(_customRange!.start), Days.key(_customRange!.end)),
     };
     final filters = (_range == _Range.all ? 0 : 1) +
         (_member == null ? 0 : 1) +
@@ -207,11 +247,17 @@ class _ExpensesTabState extends State<ExpensesTab> {
             const SizedBox(width: 8),
             _DropdownPill<_Range>(
               icon: Icons.date_range_rounded,
-              label: _range == _Range.all ? tr('date') : tr('range_${_range.name}'),
+              label: _range == _Range.all ? tr('date') : _rangeLabel(_range),
               active: _range != _Range.all,
               value: _range,
               items: [for (final r in _Range.values) (r, tr('range_${r.name}'))],
-              onSelected: (v) => setState(() => _range = v),
+              onSelected: (v) {
+                if (v == _Range.custom) {
+                  _pickCustomRange();
+                } else {
+                  setState(() => _range = v);
+                }
+              },
             ),
             const SizedBox(width: 8),
             _DropdownPill<_Kind>(
@@ -270,7 +316,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
                         if (_onlyReceipts) tr('has_receipt'),
                         if (_kind != _Kind.all) _kindLabel(_kind),
                         if (query.isNotEmpty) '"${_search.text.trim()}"',
-                        if (_range != _Range.all) tr('range_${_range.name}'),
+                        if (_range != _Range.all) _rangeLabel(_range),
                         if (_member != null) app.memberName(_member!),
                         if (_mode != null) _mode!.label,
                       ].join(' · '),
@@ -296,6 +342,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
                     _sort = _Sort.newest;
                     _kind = _Kind.all;
                     _range = _Range.all;
+                    _customRange = null;
                     _member = null;
                     _mode = null;
                   }),
@@ -388,38 +435,63 @@ class _DropdownPill<T> extends StatelessWidget {
   final List<(T, String)> items;
   final ValueChanged<T> onSelected;
 
+  Future<void> _openSheet(BuildContext context) async {
+    final picked = await showKSheet<T>(
+      context,
+      title: label,
+      builder: (sheet) => Column(children: [
+        for (final item in items)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Pressable(
+              scale: 0.98,
+              onTap: () => Navigator.of(sheet).pop(item.$1),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                decoration: BoxDecoration(
+                  color: item.$1 == value ? sheet.cs.primary.withValues(alpha: sheet.isDark ? 0.22 : 0.12) : sheet.cs.surfaceContainerHighest.withValues(alpha: 0.65),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Row(children: [
+                  Expanded(
+                    child: Text(
+                      item.$2,
+                      style: sheet.tt.titleSmall!.copyWith(
+                        fontWeight: item.$1 == value ? FontWeight.w700 : FontWeight.w600,
+                        color: item.$1 == value ? sheet.cs.primary : sheet.cs.onSurface,
+                      ),
+                    ),
+                  ),
+                  if (item.$1 == value) Icon(Icons.check_circle_rounded, size: 20, color: sheet.cs.primary),
+                ]),
+              ),
+            ),
+          ),
+      ]),
+    );
+    if (picked != null) onSelected(picked);
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = context.cs;
-    final fg = active ? cs.primary : cs.onSurface;
-    return PopupMenuButton<T>(
-      initialValue: value,
-      onSelected: onSelected,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      color: cs.surface,
-      itemBuilder: (_) => [
-        for (final item in items)
-          PopupMenuItem<T>(
-            value: item.$1,
-            child: Row(children: [
-              Expanded(child: Text(item.$2, style: context.tt.bodyMedium!.copyWith(fontWeight: item.$1 == value ? FontWeight.w700 : FontWeight.w500, color: item.$1 == value ? cs.primary : cs.onSurface))),
-              if (item.$1 == value) Icon(Icons.check_rounded, size: 18, color: cs.primary),
-            ]),
-          ),
-      ],
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+    final fg = active ? Colors.white : cs.onSurface;
+    return Pressable(
+      scale: 0.94,
+      onTap: () => _openSheet(context),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
         decoration: BoxDecoration(
-          color: active ? cs.primary.withValues(alpha: context.isDark ? 0.2 : 0.12) : cs.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: active ? cs.primary.withValues(alpha: 0.5) : cs.outlineVariant.withValues(alpha: 0.7)),
+          color: active ? cs.primary : cs.surfaceContainerHighest.withValues(alpha: context.isDark ? 0.72 : 0.85),
+          borderRadius: BorderRadius.circular(999),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 15, color: active ? cs.primary : cs.onSurfaceVariant),
-          const SizedBox(width: 5),
-          Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: fg)),
-          const SizedBox(width: 2),
-          Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: active ? cs.primary : cs.onSurfaceVariant),
+          Icon(icon, size: 15, color: active ? Colors.white : cs.onSurfaceVariant),
+          const SizedBox(width: 6),
+          Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: fg)),
+          const SizedBox(width: 3),
+          Icon(Icons.expand_more_rounded, size: 16, color: active ? Colors.white.withValues(alpha: 0.9) : cs.onSurfaceVariant),
         ]),
       ),
     );
