@@ -426,7 +426,8 @@ class AppState extends ChangeNotifier {
     final ov = debugFestivalOverride;
     if (ov != null) {
       final f = Festival.values.where((x) => x.pack == ov).firstOrNull ?? Festival.christmas;
-      return FestivalDay(f, Days.today().year, true);
+      final today = Days.today();
+      return FestivalDay(f, today, today, today);
     }
     return FestivalCalendar.active(Days.today());
   }
@@ -462,7 +463,6 @@ class AppState extends ChangeNotifier {
       amount: 245,
       merchant: 'Swiggy Instamart',
       source: 'HDFC Bank SMS',
-      raw: 'Rs.245.00 debited via UPI to Swiggy Instamart',
       at: DateTime.now().millisecondsSinceEpoch,
     );
     await _store.save(c);
