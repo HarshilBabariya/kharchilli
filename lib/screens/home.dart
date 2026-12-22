@@ -357,22 +357,47 @@ class _FestivalBanner extends StatelessWidget {
     return KCard(
       gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(p.primary), Color.lerp(Color(p.primary), Color(p.secondary), 0.55)!]),
       padding: EdgeInsets.zero,
-      onTap: live && app.settings.festiveMode
-          ? () {
-              Sfx.play(f.pack.sound);
-              onReplay();
-            }
-          : null,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(26),
         child: Stack(children: [
-          if (live && app.settings.festiveMode) Positioned.fill(child: ParticleField(kind: burstFor(f.pack) == Burst.fireworks ? Burst.lights : burstFor(f.pack), colours: const [Colors.white, Color(0xFFFFE58A)], loop: true, duration: const Duration(seconds: 7))),
+          Positioned(
+            right: -12,
+            bottom: -14,
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: 0.16,
+                child: Flame(size: 98, pack: f.pack, animate: false),
+              ),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.all(18),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: context.tt.titleLarge!.copyWith(color: Colors.white)),
-              const SizedBox(height: 4),
-              Text(live ? f.line : tr('fest_upcoming_hint', [PointsRules.festivalGift]), style: TextStyle(color: Colors.white.withValues(alpha: 0.92), height: 1.35)),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: Text(title, style: context.tt.titleLarge!.copyWith(color: Colors.white))),
+                if (live && app.settings.festiveMode) ...[
+                  const SizedBox(width: 10),
+                  Pressable(
+                    scale: 0.9,
+                    onTap: () {
+                      Sfx.play(f.pack.sound);
+                      onReplay();
+                    },
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.22),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+                      ),
+                      child: const Icon(Icons.volume_up_rounded, size: 19, color: Colors.white),
+                    ),
+                  ),
+                ],
+              ]),
+              const SizedBox(height: 6),
+              Text(live ? f.line : tr('fest_upcoming_hint', [PointsRules.festivalGift]), style: TextStyle(color: Colors.white.withValues(alpha: 0.94), height: 1.4)),
               if (live && !app.festivalClaimed) ...[
                 const SizedBox(height: 12),
                 Pressable(onTap: app.claimFestival, child: Pill(tr('fest_claim', [PointsRules.festivalGift]), onDark: true)),

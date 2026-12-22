@@ -1322,7 +1322,8 @@
 "sort_highest": "સૌથી વધુ રકમ",
 "sort_lowest": "સૌથી ઓછી રકમ",
 "filter_type": "પ્રકાર",
-"range_custom": "કસ્ટમ અવધિ…"
+"range_custom": "કસ્ટમ અવધિ…",
+"sound": "અવાજ વગાડો"
 },
 "arrays": {
 "mood_lines_happy": [

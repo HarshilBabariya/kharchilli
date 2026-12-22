@@ -61,15 +61,22 @@ class TestLabScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           child: Column(children: [
             for (final pack in FestivalPack.values)
-              NavRow(
-                icon: festiveStreakStyle(pack).$1,
-                color: festiveStreakStyle(pack).$2.first,
-                title: pack.label,
-                subtitle: pack.themeId,
-                trailing: KSwitch(
-                  value: active == pack,
-                  onChanged: (on) => app.setDebugFestival(on ? pack : null),
-                ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(children: [
+                  Flame(size: 38, pack: pack, animate: false),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(pack.label, style: context.tt.titleMedium),
+                      Text(pack.themeId, style: context.tt.bodySmall),
+                    ]),
+                  ),
+                  KSwitch(
+                    value: active == pack,
+                    onChanged: (on) => app.setDebugFestival(on ? pack : null),
+                  ),
+                ]),
               ),
           ]),
         ),

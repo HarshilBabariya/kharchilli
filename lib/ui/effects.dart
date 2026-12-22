@@ -209,16 +209,36 @@ class _ParticlePainter extends CustomPainter {
 }
 
 class Flame extends StatefulWidget {
-  const Flame({super.key, this.size = 44, this.lit = true});
+  const Flame({super.key, this.size = 44, this.lit = true, this.pack, this.animate = true});
   final double size;
   final bool lit;
+  final FestivalPack? pack;
+  final bool animate;
 
   @override
   State<Flame> createState() => _FlameState();
 }
 
 class _FlameState extends State<Flame> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat();
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.animate) _c.repeat();
+  }
+
+  @override
+  void didUpdateWidget(covariant Flame old) {
+    super.didUpdateWidget(old);
+    if (widget.animate != old.animate) {
+      if (widget.animate) {
+        _c.repeat();
+      } else {
+        _c.stop();
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -228,52 +248,399 @@ class _FlameState extends State<Flame> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final pack = AppScope.of(context).activeFestivalPack;
-    if (pack != null) {
-      final (icon, colors, spin) = festiveStreakStyle(pack);
+    final activePack = widget.pack ?? AppScope.of(context).activeFestivalPack;
+    if (activePack != null) {
       return AnimatedBuilder(
         animation: _c,
-        builder: (_, __) {
-          final pulse = 1.0 + sin(_c.value * 2 * pi) * 0.08;
-          final angle = spin ? _c.value * 2 * pi : sin(_c.value * 2 * pi) * 0.08;
-          final child = Transform.rotate(
-            angle: angle,
-            child: Transform.scale(
-              scale: widget.lit ? pulse : 1.0,
-              child: widget.lit
-                  ? ShaderMask(
-                      shaderCallback: (bounds) => LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: colors,
-                      ).createShader(bounds),
-                      child: Icon(icon, size: widget.size * 0.92, color: Colors.white),
-                    )
-                  : Icon(icon, size: widget.size * 0.92, color: context.cs.onSurfaceVariant.withValues(alpha: 0.35)),
-            ),
-          );
-          return SizedBox.square(dimension: widget.size, child: Center(child: child));
-        },
+        builder: (_, __) => Opacity(
+          opacity: widget.lit ? 1.0 : 0.36,
+          child: CustomPaint(
+            size: Size.square(widget.size),
+            painter: _FestiveStreakPainter(activePack, widget.animate ? _c.value : 0.0, widget.lit),
+          ),
+        ),
       );
     }
-    return AnimatedBuilder(animation: _c, builder: (_, __) => CustomPaint(size: Size.square(widget.size), painter: _FlamePainter(_c.value, widget.lit, context.cs.onSurfaceVariant)));
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (_, __) => CustomPaint(
+        size: Size.square(widget.size),
+        painter: _FlamePainter(widget.animate ? _c.value : 0.0, widget.lit, context.cs.onSurfaceVariant),
+      ),
+    );
   }
 }
 
-/// Returns (icon, gradientColors, fullSpin) for the active festival's streak icon.
+/// Fallback icon metadata for small monochrome badges (export/share cards).
 (IconData, List<Color>, bool) festiveStreakStyle(FestivalPack pack) => switch (pack) {
-      FestivalPack.christmas => (Icons.ac_unit_rounded, const [Color(0xFF80DEEA), Color(0xFFFFFFFF)], true),
-      FestivalPack.diwali => (Icons.celebration_rounded, const [Color(0xFFFFD54F), Color(0xFFFF6D00)], false),
+      FestivalPack.christmas => (Icons.ac_unit_rounded, const [Color(0xFF80DEEA), Color(0xFFFFFFFF)], false),
+      FestivalPack.diwali => (Icons.local_fire_department_rounded, const [Color(0xFFFFD54F), Color(0xFFFF6D00)], false),
       FestivalPack.holi => (Icons.palette_rounded, const [Color(0xFFFF4081), Color(0xFFFFD740), Color(0xFF00E5FF)], false),
       FestivalPack.uttarayan => (Icons.change_history_rounded, const [Color(0xFF29B6F6), Color(0xFFFFCA28)], false),
       FestivalPack.tiranga => (Icons.flag_rounded, const [Color(0xFFFF9933), Color(0xFFFFFFFF), Color(0xFF138808)], false),
       FestivalPack.rakhi => (Icons.auto_awesome_rounded, const [Color(0xFFF06292), Color(0xFFFFD54F)], false),
       FestivalPack.ganesh => (Icons.temple_hindu_rounded, const [Color(0xFFFF7043), Color(0xFFFFCA28)], false),
       FestivalPack.navratri => (Icons.music_note_rounded, const [Color(0xFFEF5350), Color(0xFFFFB300)], false),
-      FestivalPack.newYear => (Icons.flare_rounded, const [Color(0xFFB388FF), Color(0xFFFFD54F)], true),
+      FestivalPack.newYear => (Icons.auto_awesome_rounded, const [Color(0xFFB388FF), Color(0xFFFFD54F)], false),
     };
 
 IconData streakIconFor(FestivalPack? pack) => pack == null ? Icons.local_fire_department_rounded : festiveStreakStyle(pack).$1;
+
+class _FestiveStreakPainter extends CustomPainter {
+  _FestiveStreakPainter(this.pack, this.t, this.lit);
+  final FestivalPack pack;
+  final double t;
+  final bool lit;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final phase = sin(t * 2 * pi);
+    switch (pack) {
+      case FestivalPack.uttarayan:
+        _paintKite(canvas, w, h, phase);
+      case FestivalPack.tiranga:
+        _paintTiranga(canvas, w, h, phase);
+      case FestivalPack.holi:
+        _paintHoli(canvas, w, h, phase);
+      case FestivalPack.rakhi:
+        _paintRakhi(canvas, w, h, phase);
+      case FestivalPack.ganesh:
+        _paintModak(canvas, w, h, phase);
+      case FestivalPack.navratri:
+        _paintDandiya(canvas, w, h, phase);
+      case FestivalPack.diwali:
+        _paintDiya(canvas, w, h, phase);
+      case FestivalPack.christmas:
+        _paintSnowflake(canvas, w, h, phase);
+      case FestivalPack.newYear:
+        _paintFirework(canvas, w, h, phase);
+    }
+  }
+
+  void _paintKite(Canvas canvas, double w, double h, double phase) {
+    canvas.save();
+    canvas.translate(w * 0.5, h * 0.44);
+    canvas.rotate(lit ? phase * 0.07 : 0);
+    final r = w * 0.36;
+    final top = Offset(0, -r);
+    final right = Offset(r * 0.86, 0);
+    final bottom = Offset(0, r);
+    final left = Offset(-r * 0.86, 0);
+
+    // Left panel (sky blue)
+    canvas.drawPath(
+      Path()..moveTo(top.dx, top.dy)..lineTo(left.dx, left.dy)..lineTo(bottom.dx, bottom.dy)..close(),
+      Paint()..color = const Color(0xFF29B6F6),
+    );
+    // Right panel (marigold gold)
+    canvas.drawPath(
+      Path()..moveTo(top.dx, top.dy)..lineTo(right.dx, right.dy)..lineTo(bottom.dx, bottom.dy)..close(),
+      Paint()..color = const Color(0xFFFFB300),
+    );
+    // Bottom triangular tail fin (coral red)
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, r * 0.92)
+        ..lineTo(-r * 0.34, r * 1.38)
+        ..lineTo(r * 0.34, r * 1.38)
+        ..close(),
+      Paint()..color = const Color(0xFFFF5252),
+    );
+    // Wooden cross-frame spine & curved bow
+    final spar = Paint()
+      ..color = Colors.white.withValues(alpha: 0.9)
+      ..strokeWidth = w * 0.045
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(top, bottom, spar);
+    canvas.drawPath(
+      Path()..moveTo(left.dx, left.dy)..quadraticBezierTo(0, -r * 0.35, right.dx, right.dy),
+      spar,
+    );
+    // Outer outline
+    canvas.drawPath(
+      Path()..moveTo(top.dx, top.dy)..lineTo(right.dx, right.dy)..lineTo(bottom.dx, bottom.dy)..lineTo(left.dx, left.dy)..close(),
+      Paint()..color = Colors.white.withValues(alpha: 0.7)..style = PaintingStyle.stroke..strokeWidth = w * 0.03,
+    );
+    // Gentle waving string
+    final tail = Path()
+      ..moveTo(0, r * 1.36)
+      ..quadraticBezierTo(w * 0.12 * phase, r * 1.62, -w * 0.08 * phase, r * 1.85);
+    canvas.drawPath(tail, Paint()..color = const Color(0xFFFFE082)..style = PaintingStyle.stroke..strokeWidth = w * 0.035..strokeCap = StrokeCap.round);
+    canvas.restore();
+  }
+
+  void _paintTiranga(Canvas canvas, double w, double h, double phase) {
+    final poleX = w * 0.2;
+    final topY = h * 0.16;
+    final flagW = w * 0.66;
+    final bandH = h * 0.19;
+    final wave = lit ? h * 0.035 * phase : 0.0;
+
+    Path band(double y0) => Path()
+      ..moveTo(poleX, y0)
+      ..cubicTo(poleX + flagW * 0.35, y0 - wave, poleX + flagW * 0.65, y0 + wave, poleX + flagW, y0)
+      ..lineTo(poleX + flagW, y0 + bandH)
+      ..cubicTo(poleX + flagW * 0.65, y0 + bandH + wave, poleX + flagW * 0.35, y0 + bandH - wave, poleX, y0 + bandH)
+      ..close();
+
+    canvas.drawPath(band(topY), Paint()..color = const Color(0xFFFF9933));
+    canvas.drawPath(band(topY + bandH), Paint()..color = Colors.white);
+    canvas.drawPath(band(topY + bandH * 2), Paint()..color = const Color(0xFF138808));
+
+    // Ashoka Chakra
+    final center = Offset(poleX + flagW * 0.5, topY + bandH * 1.5);
+    final cr = bandH * 0.38;
+    final chakraPaint = Paint()..color = const Color(0xFF1A237E)..style = PaintingStyle.stroke..strokeWidth = w * 0.025;
+    canvas.drawCircle(center, cr, chakraPaint);
+    for (var i = 0; i < 8; i++) {
+      final a = i * pi / 4;
+      canvas.drawLine(center, center + Offset(cos(a) * cr, sin(a) * cr), chakraPaint..strokeWidth = w * 0.018);
+    }
+
+    // Gold flagpole & finial
+    canvas.drawLine(
+      Offset(poleX, h * 0.14),
+      Offset(poleX, h * 0.88),
+      Paint()..color = const Color(0xFFFFD54F)..strokeWidth = w * 0.06..strokeCap = StrokeCap.round,
+    );
+    canvas.drawCircle(Offset(poleX, h * 0.13), w * 0.055, Paint()..color = const Color(0xFFFFB300));
+  }
+
+  void _paintHoli(Canvas canvas, double w, double h, double phase) {
+    final c = Offset(w * 0.5, h * 0.5);
+    final scale = lit ? 1.0 + phase * 0.045 : 1.0;
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.scale(scale);
+    final blobs = [
+      (Offset(-w * 0.16, -h * 0.12), w * 0.22, const Color(0xFFFF2E93)),
+      (Offset(w * 0.18, -h * 0.08), w * 0.20, const Color(0xFFFFD600)),
+      (Offset(-w * 0.10, h * 0.16), w * 0.21, const Color(0xFF00E5FF)),
+      (Offset(w * 0.15, h * 0.15), w * 0.18, const Color(0xFFAB47BC)),
+      (Offset(0, 0), w * 0.17, const Color(0xFFFF6D00)),
+    ];
+    for (final (o, r, col) in blobs) {
+      canvas.drawCircle(o, r, Paint()..color = col.withValues(alpha: 0.92));
+    }
+    // Bright droplets
+    final drops = [
+      (Offset(-w * 0.34, -h * 0.26), w * 0.055, const Color(0xFFFF4081)),
+      (Offset(w * 0.35, -h * 0.24), w * 0.05, const Color(0xFFFFEA00)),
+      (Offset(w * 0.34, h * 0.26), w * 0.055, const Color(0xFF00E5FF)),
+      (Offset(-w * 0.32, h * 0.28), w * 0.048, const Color(0xFFCE93D8)),
+    ];
+    for (final (o, r, col) in drops) {
+      canvas.drawCircle(o, r, Paint()..color = col);
+    }
+    // Glossy center highlight
+    canvas.drawCircle(Offset(-w * 0.06, -h * 0.06), w * 0.055, Paint()..color = Colors.white.withValues(alpha: 0.55));
+    canvas.restore();
+  }
+
+  void _paintRakhi(Canvas canvas, double w, double h, double phase) {
+    final cy = h * 0.5;
+    // Silk braided threads
+    final thread = Paint()..color = const Color(0xFFE53935)..strokeWidth = h * 0.07..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(w * 0.06, cy), Offset(w * 0.94, cy), thread);
+    canvas.drawLine(Offset(w * 0.08, cy), Offset(w * 0.92, cy), Paint()..color = const Color(0xFFFFD54F)..strokeWidth = h * 0.025..strokeCap = StrokeCap.round);
+
+    // Side golden beads
+    for (final dx in [w * 0.20, w * 0.80]) {
+      canvas.drawCircle(Offset(dx, cy), w * 0.065, Paint()..color = const Color(0xFFFFCA28));
+      canvas.drawCircle(Offset(dx - w * 0.015, cy - h * 0.015), w * 0.02, Paint()..color = Colors.white.withValues(alpha: 0.7));
+    }
+
+    // Scalloped golden petals
+    final center = Offset(w * 0.5, cy);
+    final pulse = lit ? 1.0 + phase * 0.04 : 1.0;
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.scale(pulse);
+    for (var i = 0; i < 8; i++) {
+      final a = i * pi / 4;
+      canvas.drawCircle(Offset(cos(a) * w * 0.17, sin(a) * w * 0.17), w * 0.085, Paint()..color = const Color(0xFFFFB300));
+    }
+    canvas.drawCircle(Offset.zero, w * 0.18, Paint()..color = const Color(0xFFD81B60));
+    canvas.drawCircle(Offset.zero, w * 0.11, Paint()..color = const Color(0xFFFFE082));
+    canvas.drawCircle(Offset.zero, w * 0.055, Paint()..color = Colors.white);
+    canvas.restore();
+  }
+
+  void _paintModak(Canvas canvas, double w, double h, double phase) {
+    final cx = w * 0.5;
+    final glowR = w * (0.42 + (lit ? phase * 0.04 : 0));
+    // Warm saffron aura
+    canvas.drawCircle(
+      Offset(cx, h * 0.55),
+      glowR,
+      Paint()..shader = RadialGradient(colors: [const Color(0xFFFFCA28).withValues(alpha: 0.42), const Color(0xFFFF7043).withValues(alpha: 0.0)]).createShader(Rect.fromCircle(center: Offset(cx, h * 0.55), radius: glowR)),
+    );
+    // Modak body
+    final modak = Path()
+      ..moveTo(cx, h * 0.14)
+      ..cubicTo(cx + w * 0.12, h * 0.30, w * 0.86, h * 0.48, w * 0.82, h * 0.70)
+      ..quadraticBezierTo(w * 0.78, h * 0.86, cx, h * 0.86)
+      ..quadraticBezierTo(w * 0.22, h * 0.86, w * 0.18, h * 0.70)
+      ..cubicTo(w * 0.14, h * 0.48, cx - w * 0.12, h * 0.30, cx, h * 0.14)
+      ..close();
+    canvas.drawPath(
+      modak,
+      Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFF3C4), Color(0xFFFFCA28), Color(0xFFF59E0B)]).createShader(Rect.fromLTWH(0, 0, w, h)),
+    );
+    // Pleat lines
+    final pleat = Paint()..color = const Color(0xFFD97706).withValues(alpha: 0.55)..style = PaintingStyle.stroke..strokeWidth = w * 0.03..strokeCap = StrokeCap.round;
+    canvas.drawPath(Path()..moveTo(cx, h * 0.24)..quadraticBezierTo(cx - w * 0.16, h * 0.54, cx - w * 0.12, h * 0.82), pleat);
+    canvas.drawPath(Path()..moveTo(cx, h * 0.24)..quadraticBezierTo(cx + w * 0.16, h * 0.54, cx + w * 0.12, h * 0.82), pleat);
+    // Saffron tilak dot
+    canvas.drawCircle(Offset(cx, h * 0.42), w * 0.045, Paint()..color = const Color(0xFFE53935));
+  }
+
+  void _paintDandiya(Canvas canvas, double w, double h, double phase) {
+    final tilt = lit ? phase * 0.055 : 0.0;
+    void stick(double angle, Color base, Color stripe, Color tassel) {
+      canvas.save();
+      canvas.translate(w * 0.5, h * 0.52);
+      canvas.rotate(angle);
+      final rect = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: w * 0.14, height: h * 0.78), Radius.circular(w * 0.07));
+      canvas.drawRRect(rect, Paint()..color = base);
+      // Decorative gold bands
+      for (final dy in [-h * 0.20, 0.0, h * 0.20]) {
+        canvas.drawRect(Rect.fromCenter(center: Offset(0, dy), width: w * 0.14, height: h * 0.065), Paint()..color = stripe);
+      }
+      // Small tassel at top
+      canvas.drawCircle(Offset(0, -h * 0.40), w * 0.06, Paint()..color = tassel);
+      canvas.restore();
+    }
+
+    stick(-0.62 - tilt, const Color(0xFF00ACC1), const Color(0xFFFFD54F), const Color(0xFFFF4081));
+    stick(0.62 + tilt, const Color(0xFFE53935), const Color(0xFFFFD54F), const Color(0xFFFFCA28));
+  }
+
+  void _paintDiya(Canvas canvas, double w, double h, double phase) {
+    final cx = w * 0.5;
+    final flick = lit ? phase * w * 0.03 : 0.0;
+
+    // Warm halo behind flame
+    final haloR = w * (0.34 + (lit ? phase * 0.04 : 0));
+    canvas.drawCircle(
+      Offset(cx, h * 0.36),
+      haloR,
+      Paint()..shader = RadialGradient(colors: [const Color(0xFFFFD54F).withValues(alpha: 0.48), const Color(0xFFFF6D00).withValues(alpha: 0.0)]).createShader(Rect.fromCircle(center: Offset(cx, h * 0.36), radius: haloR)),
+    );
+
+    // Outer flame
+    final outer = Path()
+      ..moveTo(cx + flick, h * 0.10)
+      ..cubicTo(cx + w * 0.24, h * 0.32, cx + w * 0.18, h * 0.56, cx, h * 0.58)
+      ..cubicTo(cx - w * 0.18, h * 0.56, cx - w * 0.24, h * 0.32, cx + flick, h * 0.10)
+      ..close();
+    canvas.drawPath(
+      outer,
+      Paint()..shader = const LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0xFFFF5722), Color(0xFFFFB300), Color(0xFFFFF59D)]).createShader(Rect.fromLTWH(0, h * 0.08, w, h * 0.52)),
+    );
+
+    // Inner bright flame core
+    final inner = Path()
+      ..moveTo(cx + flick * 0.5, h * 0.26)
+      ..cubicTo(cx + w * 0.11, h * 0.40, cx + w * 0.09, h * 0.54, cx, h * 0.56)
+      ..cubicTo(cx - w * 0.09, h * 0.54, cx - w * 0.11, h * 0.40, cx + flick * 0.5, h * 0.26)
+      ..close();
+    canvas.drawPath(inner, Paint()..color = const Color(0xFFFFFDE7));
+
+    // Terracotta clay bowl
+    final bowl = Path()
+      ..moveTo(w * 0.14, h * 0.58)
+      ..quadraticBezierTo(cx, h * 0.65, w * 0.86, h * 0.58)
+      ..cubicTo(w * 0.82, h * 0.82, w * 0.66, h * 0.88, cx, h * 0.88)
+      ..cubicTo(w * 0.34, h * 0.88, w * 0.18, h * 0.82, w * 0.14, h * 0.58)
+      ..close();
+    canvas.drawPath(
+      bowl,
+      Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFD86B38), Color(0xFF9E3A14)]).createShader(Rect.fromLTWH(0, h * 0.56, w, h * 0.34)),
+    );
+    // Golden decorative rim
+    canvas.drawPath(
+      Path()..moveTo(w * 0.17, h * 0.61)..quadraticBezierTo(cx, h * 0.68, w * 0.83, h * 0.61),
+      Paint()..color = const Color(0xFFFFD54F)..style = PaintingStyle.stroke..strokeWidth = w * 0.04..strokeCap = StrokeCap.round,
+    );
+  }
+
+  void _paintSnowflake(Canvas canvas, double w, double h, double phase) {
+    final c = Offset(w * 0.5, h * 0.5);
+    final floatY = lit ? phase * h * 0.03 : 0.0;
+    final r = w * 0.38;
+
+    // Soft icy frosted glow (no spinning!)
+    canvas.drawCircle(
+      c + Offset(0, floatY),
+      r * 1.12,
+      Paint()..shader = RadialGradient(colors: [const Color(0xFF80DEEA).withValues(alpha: 0.34), const Color(0xFF80DEEA).withValues(alpha: 0.0)]).createShader(Rect.fromCircle(center: c + Offset(0, floatY), radius: r * 1.12)),
+    );
+
+    canvas.save();
+    canvas.translate(c.dx, c.dy + floatY);
+    final armPaint = Paint()
+      ..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFFFFF), Color(0xFF80DEEA)]).createShader(Rect.fromCircle(center: Offset.zero, radius: r))
+      ..strokeWidth = w * 0.065
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+
+    for (var i = 0; i < 6; i++) {
+      canvas.save();
+      canvas.rotate(i * pi / 3);
+      // Main arm
+      canvas.drawLine(Offset.zero, Offset(0, -r), armPaint);
+      // V-branches
+      final b1 = Offset(0, -r * 0.58);
+      canvas.drawLine(b1, Offset(-r * 0.24, -r * 0.78), armPaint..strokeWidth = w * 0.048);
+      canvas.drawLine(b1, Offset(r * 0.24, -r * 0.78), armPaint);
+      canvas.restore();
+    }
+    // Crisp crystal center
+    canvas.drawCircle(Offset.zero, w * 0.09, Paint()..color = Colors.white);
+    canvas.drawCircle(Offset.zero, w * 0.045, Paint()..color = const Color(0xFF4DD0E1));
+    canvas.restore();
+  }
+
+  void _paintFirework(Canvas canvas, double w, double h, double phase) {
+    final c = Offset(w * 0.5, h * 0.5);
+    final scale = lit ? 0.96 + phase * 0.06 : 1.0;
+    final r = w * 0.38;
+
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.scale(scale);
+
+    // Glow core
+    canvas.drawCircle(
+      Offset.zero,
+      r * 0.9,
+      Paint()..shader = RadialGradient(colors: [const Color(0xFFFFD54F).withValues(alpha: 0.4), const Color(0xFF7C4DFF).withValues(alpha: 0.0)]).createShader(Rect.fromCircle(center: Offset.zero, radius: r * 0.9)),
+    );
+
+    const cols = [Color(0xFFFFD54F), Color(0xFFB388FF), Color(0xFFFF80AB), Color(0xFF80D8FF)];
+    for (var i = 0; i < 12; i++) {
+      final a = i * pi / 6;
+      final len = i.isEven ? r : r * 0.72;
+      final col = cols[i % cols.length];
+      canvas.drawLine(
+        Offset(cos(a) * r * 0.18, sin(a) * r * 0.18),
+        Offset(cos(a) * len, sin(a) * len),
+        Paint()..color = col..strokeWidth = w * (i.isEven ? 0.055 : 0.04)..strokeCap = StrokeCap.round,
+      );
+      if (i.isEven) {
+        canvas.drawCircle(Offset(cos(a) * (len + w * 0.05), sin(a) * (len + w * 0.05)), w * 0.04, Paint()..color = Colors.white);
+      }
+    }
+    canvas.drawCircle(Offset.zero, w * 0.085, Paint()..color = const Color(0xFFFFFDE7));
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _FestiveStreakPainter old) => old.pack != pack || old.t != t || old.lit != lit;
+}
 
 class _FlamePainter extends CustomPainter {
   _FlamePainter(this.t, this.lit, this.off);
@@ -480,6 +847,26 @@ class _CelebrationScreenState extends State<_CelebrationScreen> with SingleTicke
                     boxShadow: [BoxShadow(color: glow.withValues(alpha: 0.45), blurRadius: 60, spreadRadius: 2)],
                   ),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    if (pack != null)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Pressable(
+                          scale: 0.9,
+                          onTap: () => Sfx.play(pack.sound),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: cs.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              Icon(Icons.volume_up_rounded, size: 16, color: cs.primary),
+                              const SizedBox(width: 4),
+                              Text(tr('sound'), style: context.tt.labelSmall!.copyWith(color: cs.primary, fontWeight: FontWeight.w700)),
+                            ]),
+                          ),
+                        ),
+                      ),
                     Text(c.title, textAlign: TextAlign.center, style: context.tt.headlineSmall),
                     const SizedBox(height: 10),
                     Text(c.body, textAlign: TextAlign.center, style: context.tt.bodyLarge!.copyWith(color: cs.onSurfaceVariant)),

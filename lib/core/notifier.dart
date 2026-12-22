@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -144,7 +145,14 @@ class Sfx {
     if (!enabled) return;
     try {
       await _player.stop();
-      await _player.play(AssetSource('sfx/$name.mp3'));
+      // Prefer .mp3 if present (so custom voice clips can be dropped in anytime), otherwise play built-in .wav chime.
+      var ext = 'mp3';
+      try {
+        await rootBundle.load('assets/sfx/$name.mp3');
+      } catch (_) {
+        ext = 'wav';
+      }
+      await _player.play(AssetSource('sfx/$name.$ext'));
     } catch (e) {
       debugPrint('Sound failed: $e');
     }
