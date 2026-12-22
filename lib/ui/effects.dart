@@ -927,18 +927,19 @@ class _RaysPainter extends CustomPainter {
 }
 
 
-/// Blinkit-inspired animated Christmas banner backdrop: deep emerald night sky,
-/// glowing full moon, twinkling stars, snowy pine trees, and Santa's sleigh
-/// pulled by two leaping reindeer gliding smoothly across the sky.
-class ChristmasBannerScene extends StatefulWidget {
-  const ChristmasBannerScene({super.key});
+/// Rich, eye-catching animated banner backdrop tailored for every festival.
+/// Keeps a subtle left-side readability scrim so titles and text stay crisp
+/// while the right side and sky showcase smooth, layered festive animations.
+class FestivalBannerScene extends StatefulWidget {
+  const FestivalBannerScene({super.key, required this.pack});
+  final FestivalPack pack;
 
   @override
-  State<ChristmasBannerScene> createState() => _ChristmasBannerSceneState();
+  State<FestivalBannerScene> createState() => _FestivalBannerSceneState();
 }
 
-class _ChristmasBannerSceneState extends State<ChristmasBannerScene> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 9))..repeat();
+class _FestivalBannerSceneState extends State<FestivalBannerScene> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 10))..repeat();
 
   @override
   void dispose() {
@@ -950,64 +951,97 @@ class _ChristmasBannerSceneState extends State<ChristmasBannerScene> with Single
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: _c,
         builder: (_, __) => CustomPaint(
-          painter: _ChristmasScenePainter(_c.value),
+          painter: _FestivalBannerPainter(widget.pack, _c.value),
           child: const SizedBox.expand(),
         ),
       );
 }
 
-class _ChristmasScenePainter extends CustomPainter {
-  _ChristmasScenePainter(this.t);
+class _FestivalBannerPainter extends CustomPainter {
+  _FestivalBannerPainter(this.pack, this.t);
+  final FestivalPack pack;
   final double t;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
+    switch (pack) {
+      case FestivalPack.christmas:
+        _paintChristmas(canvas, size);
+      case FestivalPack.diwali:
+        _paintDiwali(canvas, size);
+      case FestivalPack.uttarayan:
+        _paintUttarayan(canvas, size);
+      case FestivalPack.holi:
+        _paintHoli(canvas, size);
+      case FestivalPack.tiranga:
+        _paintTiranga(canvas, size);
+      case FestivalPack.rakhi:
+        _paintRakhi(canvas, size);
+      case FestivalPack.ganesh:
+        _paintGanesh(canvas, size);
+      case FestivalPack.navratri:
+        _paintNavratri(canvas, size);
+      case FestivalPack.newYear:
+        _paintNewYear(canvas, size);
+    }
 
-    // 1. Deep emerald-forest night sky gradient
+    // Left-to-right subtle dark scrim so banner text is always effortlessly readable
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          stops: const [0.0, 0.52, 1.0],
+          colors: [
+            Colors.black.withValues(alpha: 0.36),
+            Colors.black.withValues(alpha: 0.14),
+            Colors.transparent,
+          ],
+        ).createShader(Offset.zero & size),
+    );
+
+    // Delicate golden filigree inner border
+    final borderRect = RRect.fromRectAndRadius(Rect.fromLTWH(6, 6, size.width - 12, size.height - 12), const Radius.circular(21));
+    canvas.drawRRect(
+      borderRect,
+      Paint()
+        ..color = const Color(0xFFFFE082).withValues(alpha: 0.30)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1,
+    );
+  }
+
+  // ---- 1. CHRISTMAS: Emerald sky, glowing moon, hanging bells, leaping reindeer + Santa sleigh, snow & decorated pines
+  void _paintChristmas(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
     canvas.drawRect(
       Offset.zero & size,
       Paint()
         ..shader = const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF062C22), Color(0xFF0A4031), Color(0xFF05211A)],
+          colors: [Color(0xFF052A20), Color(0xFF0B4736), Color(0xFF041D16)],
         ).createShader(Offset.zero & size),
     );
 
-    // 2. Soft twinkling stars & light snow dots (subtle so text stays crisp)
-    const stars = [
-      (0.12, 0.16, 2.2), (0.28, 0.12, 1.6), (0.45, 0.18, 2.0),
-      (0.58, 0.14, 2.6), (0.86, 0.15, 2.4), (0.93, 0.28, 1.8),
-      (0.66, 0.42, 1.5), (0.88, 0.44, 1.9), (0.38, 0.78, 1.4),
-    ];
-    for (var i = 0; i < stars.length; i++) {
-      final (sx, sy, sr) = stars[i];
-      final twinkle = 0.35 + 0.55 * (0.5 + 0.5 * sin(t * 2 * pi * 2 + i * 1.3));
-      final cx = w * sx, cy = h * sy;
-      final p = Paint()..color = const Color(0xFFFFF3C4).withValues(alpha: twinkle);
-      canvas.drawCircle(Offset(cx, cy), sr, p);
-      if (sr >= 2.2) {
-        final cross = Paint()..color = const Color(0xFFFFE082).withValues(alpha: twinkle * 0.75)..strokeWidth = 1.0..strokeCap = StrokeCap.round;
-        canvas.drawLine(Offset(cx - sr * 2.2, cy), Offset(cx + sr * 2.2, cy), cross);
-        canvas.drawLine(Offset(cx, cy - sr * 2.2), Offset(cx, cy + sr * 2.2), cross);
-      }
-    }
+    _paintTwinklingStars(canvas, w, h, const [
+      (0.14, 0.16, 2.0), (0.34, 0.12, 1.6), (0.54, 0.17, 2.3),
+      (0.86, 0.14, 2.5), (0.93, 0.30, 1.8), (0.64, 0.42, 1.5),
+    ]);
 
-    // 3. Glowing full moon on the upper-right
-    final moonCenter = Offset(w * 0.76, h * 0.36);
+    // Glowing full moon
+    final moonCenter = Offset(w * 0.75, h * 0.37);
     final moonR = (h * 0.21).clamp(24.0, 38.0);
     canvas.drawCircle(
       moonCenter,
-      moonR * 2.1,
+      moonR * 2.2,
       Paint()
-        ..shader = RadialGradient(
-          colors: [
-            const Color(0xFFFFF3C4).withValues(alpha: 0.34),
-            const Color(0xFFFFD54F).withValues(alpha: 0.08),
-            Colors.transparent,
-          ],
-        ).createShader(Rect.fromCircle(center: moonCenter, radius: moonR * 2.1)),
+        ..shader = RadialGradient(colors: [
+          const Color(0xFFFFF3C4).withValues(alpha: 0.38),
+          const Color(0xFFFFD54F).withValues(alpha: 0.08),
+          Colors.transparent,
+        ]).createShader(Rect.fromCircle(center: moonCenter, radius: moonR * 2.2)),
     );
     canvas.drawCircle(
       moonCenter,
@@ -1019,17 +1053,21 @@ class _ChristmasScenePainter extends CustomPainter {
         ).createShader(Rect.fromCircle(center: moonCenter, radius: moonR)),
     );
 
-    // 4. Animated Santa Sleigh + 2 Leaping Reindeer gliding across the sky
-    // Moves smoothly from right-of-left-edge across the moon and off-screen
-    final glideX = -w * 0.28 + t * (w * 1.56);
-    final glideY = h * 0.34 + sin(t * 2 * pi * 2) * 5.0;
-    _paintSantaAndReindeer(canvas, Offset(glideX, glideY), (h / 170.0).clamp(0.75, 1.15), t);
+    // Subtle hanging golden bells on top-center-right
+    final bellSway = sin(t * 2 * pi * 2) * 0.12;
+    _paintBell(canvas, Offset(w * 0.62, 0), 22, bellSway);
+    _paintBell(canvas, Offset(w * 0.68, 0), 15, -bellSway * 0.8);
 
-    // 5. Snowy rolling hill along the bottom-right
+    // Smoothly gliding Santa sleigh + leaping reindeer
+    final glideX = -w * 0.26 + t * (w * 1.52);
+    final glideY = h * 0.35 + sin(t * 2 * pi * 2) * 5.0;
+    _paintSantaAndReindeer(canvas, Offset(glideX, glideY), (h / 165.0).clamp(0.78, 1.15));
+
+    // Snowy hills
     final hill = Path()
       ..moveTo(0, h * 0.92)
       ..quadraticBezierTo(w * 0.35, h * 0.85, w * 0.68, h * 0.89)
-      ..quadraticBezierTo(w * 0.88, h * 0.83, w, h * 0.87)
+      ..quadraticBezierTo(w * 0.88, h * 0.82, w, h * 0.87)
       ..lineTo(w, h)
       ..lineTo(0, h)
       ..close();
@@ -1039,172 +1077,522 @@ class _ChristmasScenePainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Colors.white.withValues(alpha: 0.22), Colors.white.withValues(alpha: 0.08)],
+          colors: [Colors.white.withValues(alpha: 0.24), Colors.white.withValues(alpha: 0.08)],
         ).createShader(Rect.fromLTWH(0, h * 0.82, w, h * 0.18)),
     );
 
-    // 6. Layered evergreen Christmas trees on the right and far-left bottom corners
-    _paintTree(canvas, Offset(w * 0.89, h * 0.94), h * 0.34, true, t);
-    _paintTree(canvas, Offset(w * 0.77, h * 0.95), h * 0.23, false, t);
-    _paintTree(canvas, Offset(w * 0.97, h * 0.96), h * 0.22, false, t);
-    _paintTree(canvas, Offset(w * 0.06, h * 0.96), h * 0.20, false, t);
+    _paintTree(canvas, Offset(w * 0.89, h * 0.95), h * 0.36, true);
+    _paintTree(canvas, Offset(w * 0.77, h * 0.96), h * 0.24, false);
+    _paintTree(canvas, Offset(w * 0.97, h * 0.96), h * 0.23, false);
 
-    // 7. Gentle falling snow particles
-    for (var i = 0; i < 14; i++) {
+    // Soft falling snow
+    for (var i = 0; i < 16; i++) {
       final seed = (i * 0.37) % 1.0;
-      final fx = (w * ((i * 0.19 + 0.07) % 1.0) + sin(t * 2 * pi + i) * 8.0) % w;
+      final fx = (w * ((i * 0.19 + 0.07) % 1.0) + sin(t * 2 * pi + i) * 9.0) % w;
       final fy = ((seed + t) % 1.0) * h;
-      canvas.drawCircle(
-        Offset(fx, fy),
-        1.2 + (i % 3) * 0.55,
-        Paint()..color = Colors.white.withValues(alpha: 0.28 + (i % 3) * 0.12),
-      );
+      canvas.drawCircle(Offset(fx, fy), 1.2 + (i % 3) * 0.55, Paint()..color = Colors.white.withValues(alpha: 0.28 + (i % 3) * 0.14));
     }
-
-    // 8. Subtle gold filigree inner border
-    final borderRect = RRect.fromRectAndRadius(Rect.fromLTWH(6, 6, w - 12, h - 12), const Radius.circular(21));
-    canvas.drawRRect(
-      borderRect,
-      Paint()
-        ..color = const Color(0xFFFFD54F).withValues(alpha: 0.32)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.1,
-    );
   }
 
-  void _paintSantaAndReindeer(Canvas canvas, Offset origin, double s, double t) {
+  void _paintBell(Canvas canvas, Offset top, double len, double angle) {
+    canvas.save();
+    canvas.translate(top.dx, top.dy);
+    canvas.rotate(angle);
+    canvas.drawLine(Offset.zero, Offset(0, len), Paint()..color = const Color(0xFFFFD54F).withValues(alpha: 0.7)..strokeWidth = 1.2);
+    final bell = Path()
+      ..moveTo(-4, len)
+      ..quadraticBezierTo(-7, len + 7, -8, len + 10)
+      ..lineTo(8, len + 10)
+      ..quadraticBezierTo(7, len + 7, 4, len)
+      ..close();
+    canvas.drawPath(bell, Paint()..color = const Color(0xFFFFCA28));
+    canvas.drawCircle(Offset(0, len + 11), 2.0, Paint()..color = const Color(0xFFFF8F00));
+    canvas.restore();
+  }
+
+  void _paintSantaAndReindeer(Canvas canvas, Offset origin, double s) {
     canvas.save();
     canvas.translate(origin.dx, origin.dy);
     canvas.scale(s);
 
-    // Golden stardust trail behind the sleigh
-    for (var i = 1; i <= 7; i++) {
-      final alpha = (0.55 - i * 0.07).clamp(0.0, 1.0);
-      canvas.drawCircle(
-        Offset(-i * 9.5, sin(t * 8 + i) * 3.0 + 4),
-        2.6 - i * 0.25,
-        Paint()..color = const Color(0xFFFFE082).withValues(alpha: alpha),
-      );
+    // Golden stardust trail
+    for (var i = 1; i <= 8; i++) {
+      final alpha = (0.6 - i * 0.07).clamp(0.0, 1.0);
+      canvas.drawCircle(Offset(-i * 9.0, sin(t * 10 + i) * 3.0 + 4), 2.8 - i * 0.25, Paint()..color = const Color(0xFFFFE082).withValues(alpha: alpha));
     }
 
-    // Golden reins connecting sleigh to reindeer
-    final reinPaint = Paint()
-      ..color = const Color(0xFFFFD54F).withValues(alpha: 0.8)
-      ..strokeWidth = 1.1
-      ..style = PaintingStyle.stroke;
+    // Golden reins
     canvas.drawPath(
-      Path()
-        ..moveTo(14, 0)
-        ..quadraticBezierTo(34, 6, 52, -2)
-        ..quadraticBezierTo(68, 4, 86, -4),
-      reinPaint,
+      Path()..moveTo(14, 0)..quadraticBezierTo(34, 6, 52, -2)..quadraticBezierTo(68, 4, 86, -4),
+      Paint()..color = const Color(0xFFFFD54F).withValues(alpha: 0.85)..strokeWidth = 1.1..style = PaintingStyle.stroke,
     );
 
-    // Sleigh runner (gold)
-    final runner = Paint()
-      ..color = const Color(0xFFFFD54F)
-      ..strokeWidth = 2.0
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
+    // Sleigh runner & crimson body
     canvas.drawPath(
-      Path()
-        ..moveTo(-16, 12)
-        ..lineTo(14, 12)
-        ..quadraticBezierTo(21, 12, 22, 6),
-      runner,
+      Path()..moveTo(-16, 12)..lineTo(14, 12)..quadraticBezierTo(21, 12, 22, 6),
+      Paint()..color = const Color(0xFFFFD54F)..strokeWidth = 2.0..style = PaintingStyle.stroke..strokeCap = StrokeCap.round,
     );
-
-    // Sleigh body (crimson)
-    final sleigh = Path()
-      ..moveTo(-15, 2)
-      ..lineTo(12, 2)
-      ..quadraticBezierTo(18, 2, 16, 10)
-      ..lineTo(-13, 10)
-      ..quadraticBezierTo(-18, 10, -15, 2)
-      ..close();
-    canvas.drawPath(sleigh, Paint()..color = const Color(0xFFC62828));
+    canvas.drawPath(
+      Path()..moveTo(-15, 2)..lineTo(12, 2)..quadraticBezierTo(18, 2, 16, 10)..lineTo(-13, 10)..quadraticBezierTo(-18, 10, -15, 2)..close(),
+      Paint()..color = const Color(0xFFC62828),
+    );
     canvas.drawLine(const Offset(-14, 3), const Offset(13, 3), Paint()..color = const Color(0xFFFFD54F)..strokeWidth = 1.6);
 
-    // Gift sack in back of sleigh
+    // Gift sack + Santa
     canvas.drawCircle(const Offset(-9, -1), 5.5, Paint()..color = const Color(0xFF8D6E63));
-    canvas.drawCircle(const Offset(-10, -5), 2.5, Paint()..color = const Color(0xFF2E7D32));
-
-    // Santa (coat, head, beard, red hat with white pom-pom)
     canvas.drawCircle(const Offset(3, 0), 5.2, Paint()..color = const Color(0xFFD32F2F));
     canvas.drawCircle(const Offset(4, -6), 3.6, Paint()..color = const Color(0xFFFFCCBC));
-    canvas.drawCircle(const Offset(5.5, -4.2), 2.4, Paint()..color = Colors.white); // beard
-    canvas.drawPath(
-      Path()..moveTo(0.5, -8)..lineTo(7.5, -8)..lineTo(2, -14)..close(),
-      Paint()..color = const Color(0xFFD32F2F),
-    );
+    canvas.drawCircle(const Offset(5.5, -4.2), 2.4, Paint()..color = Colors.white);
+    canvas.drawPath(Path()..moveTo(0.5, -8)..lineTo(7.5, -8)..lineTo(2, -14)..close(), Paint()..color = const Color(0xFFD32F2F));
     canvas.drawCircle(const Offset(1.5, -14), 1.6, Paint()..color = Colors.white);
 
-    // Two leaping reindeer
-    _paintReindeer(canvas, Offset(46, sin(t * 2 * pi * 4) * 2.5), false);
-    _paintReindeer(canvas, Offset(80, sin(t * 2 * pi * 4 + 1.2) * 2.5 - 2), true);
-
+    // Two leaping reindeer with animated stride
+    final stride1 = sin(t * 2 * pi * 5);
+    final stride2 = sin(t * 2 * pi * 5 + 1.4);
+    _paintReindeer(canvas, Offset(46, stride1 * 2.5), stride1, false);
+    _paintReindeer(canvas, Offset(80, stride2 * 2.5 - 2), stride2, true);
     canvas.restore();
   }
 
-  void _paintReindeer(Canvas canvas, Offset pos, bool rudolph) {
+  void _paintReindeer(Canvas canvas, Offset pos, double stride, bool rudolph) {
     canvas.save();
     canvas.translate(pos.dx, pos.dy);
     final body = Paint()..color = const Color(0xFFBC7E4A);
     final dark = Paint()..color = const Color(0xFF8D5B32)..strokeWidth = 1.6..strokeCap = StrokeCap.round;
-
-    // Torso
     canvas.drawOval(Rect.fromCenter(center: const Offset(0, 1), width: 16, height: 7.5), body);
-    // Neck & head
     canvas.drawLine(const Offset(6, -1), const Offset(10, -7), Paint()..color = const Color(0xFFBC7E4A)..strokeWidth = 3.2..strokeCap = StrokeCap.round);
     canvas.drawOval(Rect.fromCenter(center: const Offset(12, -8), width: 7.5, height: 4.5), body);
-    // Antlers
     canvas.drawLine(const Offset(10, -10), const Offset(8, -15), dark..strokeWidth = 1.2);
     canvas.drawLine(const Offset(11, -10), const Offset(12, -15), dark);
-    // Leaping legs
-    canvas.drawLine(const Offset(-5, 3), const Offset(-11, 9), dark..strokeWidth = 1.6);
-    canvas.drawLine(const Offset(4, 3), const Offset(11, 8), dark);
-    // Glowing red nose for lead reindeer (Rudolph)
+    canvas.drawLine(const Offset(-5, 3), Offset(-11 - stride * 2, 9 - stride * 1.5), dark..strokeWidth = 1.6);
+    canvas.drawLine(const Offset(4, 3), Offset(11 + stride * 2, 8 + stride * 1.5), dark);
     if (rudolph) {
-      canvas.drawCircle(const Offset(16, -8), 2.0, Paint()..color = const Color(0xFFFF1744));
+      canvas.drawCircle(const Offset(16, -8), 2.1, Paint()..color = const Color(0xFFFF1744));
     }
     canvas.restore();
   }
 
-  void _paintTree(Canvas canvas, Offset base, double height, bool decorated, double t) {
+  void _paintTree(Canvas canvas, Offset base, double height, bool decorated) {
     final w = height * 0.62;
-    // Trunk
     canvas.drawRect(Rect.fromCenter(center: Offset(base.dx, base.dy), width: w * 0.16, height: height * 0.18), Paint()..color = const Color(0xFF4E342E));
-    // 3 evergreen tiers
-    final colors = [const Color(0xFF145A32), const Color(0xFF1E7E46), const Color(0xFF279B57)];
+    const colors = [Color(0xFF145A32), Color(0xFF1E7E46), Color(0xFF279B57)];
     for (var i = 0; i < 3; i++) {
       final tierTop = base.dy - height * (0.48 + i * 0.24);
       final tierBot = base.dy - height * (0.08 + i * 0.22);
       final tierHalfW = w * (0.52 - i * 0.12);
-      final p = Path()
-        ..moveTo(base.dx, tierTop)
-        ..lineTo(base.dx - tierHalfW, tierBot)
-        ..lineTo(base.dx + tierHalfW, tierBot)
-        ..close();
-      canvas.drawPath(p, Paint()..color = colors[i].withValues(alpha: decorated ? 0.95 : 0.65));
-      // Snow frost along tier edges
+      canvas.drawPath(
+        Path()..moveTo(base.dx, tierTop)..lineTo(base.dx - tierHalfW, tierBot)..lineTo(base.dx + tierHalfW, tierBot)..close(),
+        Paint()..color = colors[i].withValues(alpha: decorated ? 0.95 : 0.65),
+      );
       canvas.drawPath(
         Path()..moveTo(base.dx - tierHalfW * 0.85, tierBot - 1)..lineTo(base.dx + tierHalfW * 0.85, tierBot - 1),
         Paint()..color = Colors.white.withValues(alpha: 0.28)..strokeWidth = 1.8..strokeCap = StrokeCap.round,
       );
     }
     if (decorated) {
-      // Gold star on top
       final starY = base.dy - height * 0.98;
       canvas.drawCircle(Offset(base.dx, starY), 3.8, Paint()..color = const Color(0xFFFFD54F));
-      // Twinkling ornaments
       final glow = 0.55 + 0.45 * sin(t * 2 * pi * 3);
       canvas.drawCircle(Offset(base.dx - w * 0.16, base.dy - height * 0.34), 2.3, Paint()..color = const Color(0xFFFF5252).withValues(alpha: glow));
       canvas.drawCircle(Offset(base.dx + w * 0.14, base.dy - height * 0.28), 2.3, Paint()..color = const Color(0xFFFFD54F).withValues(alpha: 1.1 - glow * 0.5));
       canvas.drawCircle(Offset(base.dx - w * 0.06, base.dy - height * 0.56), 2.1, Paint()..color = const Color(0xFF80DEEA).withValues(alpha: glow));
-      canvas.drawCircle(Offset(base.dx + w * 0.10, base.dy - height * 0.48), 2.1, Paint()..color = const Color(0xFFFF5252).withValues(alpha: 1.1 - glow * 0.5));
+    }
+  }
+
+  // ---- 2. DIWALI: Midnight royal sky, rising golden sky lanterns, bursting sparkler & flickering clay diyas
+  void _paintDiwali(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF2B1055), Color(0xFF5D1D4C), Color(0xFF8E2A1E)],
+        ).createShader(Offset.zero & size),
+    );
+
+    _paintTwinklingStars(canvas, w, h, const [
+      (0.16, 0.18, 1.8), (0.48, 0.15, 2.0), (0.64, 0.20, 1.6), (0.91, 0.18, 2.2),
+    ]);
+
+    // Soft firework burst on upper-right
+    _paintFireworkBurst(canvas, Offset(w * 0.80, h * 0.32), h * 0.28, (t * 2.0) % 1.0, const Color(0xFFFFD54F), const Color(0xFFFF8A65));
+
+    // Gently rising sky lanterns
+    for (var i = 0; i < 3; i++) {
+      final prog = (t + i * 0.34) % 1.0;
+      final lx = w * (0.65 + i * 0.12) + sin(t * 2 * pi + i * 2) * 8;
+      final ly = h * (1.05 - prog * 1.15);
+      final lr = 7.5 + (i % 2) * 2.5;
+      canvas.drawCircle(
+        Offset(lx, ly),
+        lr * 2.2,
+        Paint()..shader = RadialGradient(colors: [const Color(0xFFFFCA28).withValues(alpha: 0.45), Colors.transparent]).createShader(Rect.fromCircle(center: Offset(lx, ly), radius: lr * 2.2)),
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(lx, ly), width: lr * 1.3, height: lr * 1.7), Radius.circular(lr * 0.5)),
+        Paint()..color = const Color(0xFFFFB300).withValues(alpha: 0.9),
+      );
+      canvas.drawCircle(Offset(lx, ly + lr * 0.45), lr * 0.35, Paint()..color = const Color(0xFFFFF9C4));
+    }
+
+    // Row of 3 glowing flickering clay diyas along bottom-right
+    for (var i = 0; i < 3; i++) {
+      final dx = w * (0.64 + i * 0.13);
+      final dy = h * 0.86;
+      final flick = sin(t * 2 * pi * 4 + i * 1.7) * 1.6;
+      canvas.drawCircle(
+        Offset(dx, dy - 10),
+        18,
+        Paint()..shader = RadialGradient(colors: [const Color(0xFFFFD54F).withValues(alpha: 0.42), Colors.transparent]).createShader(Rect.fromCircle(center: Offset(dx, dy - 10), radius: 18)),
+      );
+      // Flame
+      final flame = Path()
+        ..moveTo(dx + flick, dy - 22)
+        ..quadraticBezierTo(dx + 6, dy - 11, dx, dy - 7)
+        ..quadraticBezierTo(dx - 6, dy - 11, dx + flick, dy - 22)
+        ..close();
+      canvas.drawPath(flame, Paint()..color = const Color(0xFFFFCA28));
+      canvas.drawCircle(Offset(dx, dy - 11), 2.5, Paint()..color = const Color(0xFFFFFDE7));
+      // Terracotta bowl
+      final bowl = Path()
+        ..moveTo(dx - 13, dy - 6)
+        ..quadraticBezierTo(dx, dy - 3, dx + 13, dy - 6)
+        ..quadraticBezierTo(dx + 10, dy + 6, dx, dy + 6)
+        ..quadraticBezierTo(dx - 10, dy + 6, dx - 13, dy - 6)
+        ..close();
+      canvas.drawPath(bowl, Paint()..color = const Color(0xFFD86B38));
+      canvas.drawLine(Offset(dx - 11, dy - 4), Offset(dx + 11, dy - 4), Paint()..color = const Color(0xFFFFD54F)..strokeWidth = 1.4);
+    }
+  }
+
+  // ---- 3. UTTARAYAN: Clear sky-blue gradient, warm golden sun, drifting clouds & soaring colorful kites
+  void _paintUttarayan(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF0277BD), Color(0xFF0288D1), Color(0xFF26A69A)],
+        ).createShader(Offset.zero & size),
+    );
+
+    // Warm sun with soft rays on upper-right
+    final sun = Offset(w * 0.84, h * 0.24);
+    canvas.drawCircle(
+      sun,
+      48,
+      Paint()..shader = RadialGradient(colors: [const Color(0xFFFFF59D).withValues(alpha: 0.45), Colors.transparent]).createShader(Rect.fromCircle(center: sun, radius: 48)),
+    );
+    canvas.drawCircle(sun, 18, Paint()..color = const Color(0xFFFFE082));
+
+    // Soft drifting clouds
+    final cloudShift = (t * w * 0.35) % (w * 0.5);
+    _paintCloud(canvas, Offset(w * 0.55 + cloudShift * 0.4, h * 0.22), 26, 0.20);
+    _paintCloud(canvas, Offset(w * 0.72 - cloudShift * 0.3, h * 0.74), 32, 0.16);
+
+    // 3 soaring diamond kites with swaying motion & manja tails
+    final sway1 = sin(t * 2 * pi * 2);
+    final sway2 = sin(t * 2 * pi * 2 + 2.1);
+    final sway3 = sin(t * 2 * pi * 2 + 4.2);
+    _paintBannerKite(canvas, Offset(w * 0.76 + sway1 * 6, h * 0.50 + cos(t * 2 * pi) * 5), 22, sway1 * 0.12, const Color(0xFFFF5252), const Color(0xFFFFD54F));
+    _paintBannerKite(canvas, Offset(w * 0.90 + sway2 * 5, h * 0.66 + sin(t * 2 * pi) * 4), 16, sway2 * 0.14, const Color(0xFFAB47BC), const Color(0xFF80DEEA));
+    _paintBannerKite(canvas, Offset(w * 0.64 + sway3 * 4, h * 0.76 + cos(t * 2 * pi) * 4), 14, sway3 * 0.1, const Color(0xFFFF7043), const Color(0xFFFFF176));
+  }
+
+  void _paintCloud(Canvas canvas, Offset c, double r, double alpha) {
+    final p = Paint()..color = Colors.white.withValues(alpha: alpha);
+    canvas.drawCircle(c, r * 0.65, p);
+    canvas.drawCircle(c + Offset(-r * 0.55, r * 0.12), r * 0.48, p);
+    canvas.drawCircle(c + Offset(r * 0.55, r * 0.12), r * 0.48, p);
+  }
+
+  void _paintBannerKite(Canvas canvas, Offset c, double r, double angle, Color c1, Color c2) {
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.rotate(angle);
+    // Manja tail
+    canvas.drawPath(
+      Path()..moveTo(0, r)..quadraticBezierTo(r * 0.6, r * 1.8, -r * 0.4, r * 2.7),
+      Paint()..color = Colors.white.withValues(alpha: 0.45)..style = PaintingStyle.stroke..strokeWidth = 1.1,
+    );
+    // Split panels
+    canvas.drawPath(Path()..moveTo(0, -r)..lineTo(-r * 0.85, 0)..lineTo(0, r)..close(), Paint()..color = c1);
+    canvas.drawPath(Path()..moveTo(0, -r)..lineTo(r * 0.85, 0)..lineTo(0, r)..close(), Paint()..color = c2);
+    // Tail fin
+    canvas.drawPath(Path()..moveTo(0, r * 0.9)..lineTo(-r * 0.3, r * 1.35)..lineTo(r * 0.3, r * 1.35)..close(), Paint()..color = c1);
+    // Cross spars
+    final spar = Paint()..color = Colors.white.withValues(alpha: 0.85)..strokeWidth = 1.2..style = PaintingStyle.stroke;
+    canvas.drawLine(Offset(0, -r), Offset(0, r), spar);
+    canvas.drawPath(Path()..moveTo(-r * 0.85, 0)..quadraticBezierTo(0, -r * 0.35, r * 0.85, 0), spar);
+    canvas.restore();
+  }
+
+  // ---- 4. HOLI: Deep festive plum backdrop with pulsing gulal powder clouds & floating color droplets
+  void _paintHoli(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF4A148C), Color(0xFF880E4F), Color(0xFFAD1457)],
+        ).createShader(Offset.zero & size),
+    );
+
+    final pulse1 = 1.0 + sin(t * 2 * pi * 2) * 0.08;
+    final pulse2 = 1.0 + cos(t * 2 * pi * 2) * 0.08;
+    final clouds = [
+      (Offset(w * 0.78, h * 0.34), 44.0 * pulse1, const Color(0xFFFF4081)),
+      (Offset(w * 0.90, h * 0.56), 40.0 * pulse2, const Color(0xFFFFD740)),
+      (Offset(w * 0.72, h * 0.74), 38.0 * pulse1, const Color(0xFF00E5FF)),
+      (Offset(w * 0.86, h * 0.82), 34.0 * pulse2, const Color(0xFF69F0AE)),
+    ];
+    for (final (o, r, col) in clouds) {
+      canvas.drawCircle(
+        o,
+        r * 1.4,
+        Paint()..shader = RadialGradient(colors: [col.withValues(alpha: 0.52), col.withValues(alpha: 0.0)]).createShader(Rect.fromCircle(center: o, radius: r * 1.4)),
+      );
+    }
+
+    // Floating colorful gulal droplets
+    const dropCols = [Color(0xFFFF4081), Color(0xFFFFEA00), Color(0xFF00E5FF), Color(0xFF69F0AE), Color(0xFFFF9100)];
+    for (var i = 0; i < 14; i++) {
+      final dx = w * (0.56 + (i * 0.07) % 0.42) + sin(t * 2 * pi + i) * 6;
+      final dy = ((i * 0.23 + t * 0.6) % 1.0) * h;
+      canvas.drawCircle(Offset(dx, dy), 2.2 + (i % 3) * 1.3, Paint()..color = dropCols[i % dropCols.length].withValues(alpha: 0.72));
+    }
+  }
+
+  // ---- 5. TIRANGA: Deep ceremonial navy with flowing tricolor ribbons & gently rotating Ashoka Chakra
+  void _paintTiranga(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF0D1B4C), Color(0xFF1A237E), Color(0xFF0E3A2F)],
+        ).createShader(Offset.zero & size),
+    );
+
+    final wave = sin(t * 2 * pi * 2) * 10.0;
+    void ribbon(double yOff, Color col, double alpha) {
+      final p = Path()
+        ..moveTo(w * 0.42, yOff + h * 0.14)
+        ..cubicTo(w * 0.62, yOff - wave, w * 0.80, yOff + wave + 16, w * 1.04, yOff - 6)
+        ..lineTo(w * 1.04, yOff + 20)
+        ..cubicTo(w * 0.80, yOff + wave + 38, w * 0.62, yOff - wave + 22, w * 0.42, yOff + h * 0.14 + 18)
+        ..close();
+      canvas.drawPath(p, Paint()..color = col.withValues(alpha: alpha));
+    }
+
+    ribbon(h * 0.22, const Color(0xFFFF9933), 0.72);
+    ribbon(h * 0.36, Colors.white, 0.58);
+    ribbon(h * 0.50, const Color(0xFF138808), 0.72);
+
+    // Gently rotating Ashoka Chakra emblem on the right
+    final center = Offset(w * 0.82, h * 0.52);
+    final r = (h * 0.22).clamp(24.0, 36.0);
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(t * 2 * pi * 0.5);
+    final chakra = Paint()..color = Colors.white.withValues(alpha: 0.38)..style = PaintingStyle.stroke..strokeWidth = 1.6;
+    canvas.drawCircle(Offset.zero, r, chakra);
+    for (var i = 0; i < 12; i++) {
+      final a = i * pi / 6;
+      canvas.drawLine(Offset.zero, Offset(cos(a) * r, sin(a) * r), chakra..strokeWidth = 1.1);
+    }
+    canvas.restore();
+  }
+
+  // ---- 6. RAKHI: Royal maroon-gold backdrop, ornate silk thread & shimmering rakhi medallion
+  void _paintRakhi(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF6A1B4D), Color(0xFF9C1F4B), Color(0xFFBF360C)],
+        ).createShader(Offset.zero & size),
+    );
+
+    final sway = sin(t * 2 * pi * 2) * 5.0;
+    // Draped golden silk thread across the right side
+    canvas.drawPath(
+      Path()..moveTo(w * 0.48, h * 0.56)..quadraticBezierTo(w * 0.76, h * 0.52 + sway, w * 1.02, h * 0.46),
+      Paint()..color = const Color(0xFFFFD54F).withValues(alpha: 0.75)..strokeWidth = 3.0..style = PaintingStyle.stroke,
+    );
+
+    // Shimmering ornate Rakhi medallion
+    final c = Offset(w * 0.80, h * 0.52 + sway * 0.5);
+    final pulse = 1.0 + sin(t * 2 * pi * 2) * 0.05;
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.scale(pulse);
+    canvas.drawCircle(
+      Offset.zero,
+      46,
+      Paint()..shader = RadialGradient(colors: [const Color(0xFFFFD54F).withValues(alpha: 0.35), Colors.transparent]).createShader(Rect.fromCircle(center: Offset.zero, radius: 46)),
+    );
+    for (var i = 0; i < 10; i++) {
+      final a = i * pi / 5;
+      canvas.drawCircle(Offset(cos(a) * 20, sin(a) * 20), 8.5, Paint()..color = const Color(0xFFFFCA28).withValues(alpha: 0.9));
+    }
+    canvas.drawCircle(Offset.zero, 18, Paint()..color = const Color(0xFFD81B60));
+    canvas.drawCircle(Offset.zero, 10, Paint()..color = const Color(0xFFFFE082));
+    canvas.drawCircle(Offset.zero, 4.5, Paint()..color = Colors.white);
+    canvas.restore();
+
+    _paintTwinklingStars(canvas, w, h, const [(0.62, 0.24, 2.0), (0.92, 0.24, 2.2), (0.68, 0.80, 1.8)]);
+  }
+
+  // ---- 7. GANESH CHATURTHI: Warm temple saffron-crimson, glowing mandala aura & gently drifting marigold petals
+  void _paintGanesh(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF9E2A2B), Color(0xFFD84315), Color(0xFFE65100)],
+        ).createShader(Offset.zero & size),
+    );
+
+    // Glowing temple mandala on the right
+    final c = Offset(w * 0.82, h * 0.54);
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.rotate(t * 2 * pi * 0.25);
+    canvas.drawCircle(
+      Offset.zero,
+      54,
+      Paint()..shader = RadialGradient(colors: [const Color(0xFFFFE082).withValues(alpha: 0.42), Colors.transparent]).createShader(Rect.fromCircle(center: Offset.zero, radius: 54)),
+    );
+    final ring = Paint()..color = const Color(0xFFFFE082).withValues(alpha: 0.35)..style = PaintingStyle.stroke..strokeWidth = 1.4;
+    canvas.drawCircle(Offset.zero, 32, ring);
+    for (var i = 0; i < 12; i++) {
+      final a = i * pi / 6;
+      canvas.drawCircle(Offset(cos(a) * 32, sin(a) * 32), 4.5, Paint()..color = const Color(0xFFFFCA28).withValues(alpha: 0.55));
+    }
+    canvas.restore();
+
+    // Drifting golden marigold petals
+    for (var i = 0; i < 12; i++) {
+      final px = w * (0.55 + (i * 0.08) % 0.43) + sin(t * 2 * pi + i) * 10;
+      final py = ((i * 0.19 + t) % 1.0) * h;
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset(px, py), width: 6.5, height: 3.5),
+        Paint()..color = (i.isEven ? const Color(0xFFFFD54F) : const Color(0xFFFFAB40)).withValues(alpha: 0.72),
+      );
+    }
+  }
+
+  // ---- 8. NAVRATRI: Royal garba night sky, warm draped fairy lights & rhythmic glowing dandiya
+  void _paintNavratri(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF1A1042), Color(0xFF5B1248), Color(0xFFA31637)],
+        ).createShader(Offset.zero & size),
+    );
+
+    // Draped warm fairy lights along top-right
+    final wire = Path()..moveTo(w * 0.44, 0)..quadraticBezierTo(w * 0.72, h * 0.24, w, h * 0.06);
+    canvas.drawPath(wire, Paint()..color = Colors.white.withValues(alpha: 0.35)..style = PaintingStyle.stroke..strokeWidth = 1.1);
+    const bulbCols = [Color(0xFFFFD54F), Color(0xFFFF5252), Color(0xFF40C4FF), Color(0xFFFFAB40)];
+    for (var i = 0; i < 7; i++) {
+      final frac = (i + 0.5) / 7;
+      final bx = w * (0.44 + frac * 0.56);
+      final by = sin(frac * pi) * h * 0.14 + 4;
+      final glow = 0.5 + 0.5 * sin(t * 2 * pi * 3 + i);
+      final col = bulbCols[i % bulbCols.length];
+      canvas.drawCircle(Offset(bx, by), 7, Paint()..color = col.withValues(alpha: 0.25 * glow));
+      canvas.drawCircle(Offset(bx, by), 3.0, Paint()..color = col.withValues(alpha: 0.65 + 0.35 * glow));
+    }
+
+    // Rhythmic crossed dandiya sticks on the right
+    final tilt = sin(t * 2 * pi * 3) * 0.08;
+    void stick(double angle, Color base, Color tassel) {
+      canvas.save();
+      canvas.translate(w * 0.82, h * 0.60);
+      canvas.rotate(angle);
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: 9, height: 58), const Radius.circular(4.5)), Paint()..color = base);
+      for (final dy in [-15.0, 0.0, 15.0]) {
+        canvas.drawRect(Rect.fromCenter(center: Offset(0, dy), width: 9, height: 4.5), Paint()..color = const Color(0xFFFFD54F));
+      }
+      canvas.drawCircle(const Offset(0, -30), 4.2, Paint()..color = tassel);
+      canvas.restore();
+    }
+
+    stick(-0.58 - tilt, const Color(0xFF00ACC1), const Color(0xFFFF4081));
+    stick(0.58 + tilt, const Color(0xFFE53935), const Color(0xFFFFCA28));
+  }
+
+  // ---- 9. NEW YEAR: Midnight violet-indigo sky with staggered blooming fireworks & shimmering stars
+  void _paintNewYear(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF0F1035), Color(0xFF2E1A6B), Color(0xFF4A148C)],
+        ).createShader(Offset.zero & size),
+    );
+
+    _paintTwinklingStars(canvas, w, h, const [
+      (0.18, 0.18, 1.8), (0.42, 0.14, 2.1), (0.62, 0.22, 1.6), (0.92, 0.20, 2.2), (0.72, 0.80, 1.8),
+    ]);
+
+    // 3 staggered blooming fireworks on the right half
+    _paintFireworkBurst(canvas, Offset(w * 0.78, h * 0.36), h * 0.30, (t * 2.0) % 1.0, const Color(0xFFFFD54F), const Color(0xFFFF80AB));
+    _paintFireworkBurst(canvas, Offset(w * 0.90, h * 0.64), h * 0.24, (t * 2.0 + 0.35) % 1.0, const Color(0xFF80D8FF), const Color(0xFFB388FF));
+    _paintFireworkBurst(canvas, Offset(w * 0.66, h * 0.66), h * 0.22, (t * 2.0 + 0.68) % 1.0, const Color(0xFF69F0AE), const Color(0xFFFFE082));
+  }
+
+  void _paintFireworkBurst(Canvas canvas, Offset center, double maxR, double prog, Color c1, Color c2) {
+    final alpha = prog < 0.7 ? (prog / 0.25).clamp(0.0, 1.0) : ((1.0 - prog) / 0.3).clamp(0.0, 1.0);
+    if (alpha <= 0.02) return;
+    final r = maxR * (0.25 + 0.75 * Curves.easeOut.transform(prog));
+    for (var i = 0; i < 12; i++) {
+      final a = i * pi / 6;
+      final col = i.isEven ? c1 : c2;
+      final p0 = center + Offset(cos(a) * r * 0.35, sin(a) * r * 0.35);
+      final p1 = center + Offset(cos(a) * r, sin(a) * r);
+      canvas.drawLine(p0, p1, Paint()..color = col.withValues(alpha: alpha * 0.85)..strokeWidth = 1.8..strokeCap = StrokeCap.round);
+      canvas.drawCircle(p1, 2.0, Paint()..color = Colors.white.withValues(alpha: alpha * 0.9));
+    }
+  }
+
+  void _paintTwinklingStars(Canvas canvas, double w, double h, List<(double, double, double)> stars) {
+    for (var i = 0; i < stars.length; i++) {
+      final (sx, sy, sr) = stars[i];
+      final twinkle = 0.35 + 0.55 * (0.5 + 0.5 * sin(t * 2 * pi * 2 + i * 1.4));
+      final cx = w * sx, cy = h * sy;
+      canvas.drawCircle(Offset(cx, cy), sr, Paint()..color = const Color(0xFFFFF3C4).withValues(alpha: twinkle));
+      if (sr >= 2.1) {
+        final cross = Paint()..color = const Color(0xFFFFE082).withValues(alpha: twinkle * 0.75)..strokeWidth = 1.0..strokeCap = StrokeCap.round;
+        canvas.drawLine(Offset(cx - sr * 2.2, cy), Offset(cx + sr * 2.2, cy), cross);
+        canvas.drawLine(Offset(cx, cy - sr * 2.2), Offset(cx, cy + sr * 2.2), cross);
+      }
     }
   }
 
   @override
-  bool shouldRepaint(covariant _ChristmasScenePainter old) => old.t != t;
+  bool shouldRepaint(covariant _FestivalBannerPainter old) => old.pack != pack || old.t != t;
 }
